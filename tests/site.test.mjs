@@ -47,7 +47,7 @@ test('source CSS and built CSS contain zero gradients', () => {
 test('prerendered dist/index.html stays safe for non-Windows SSR and uses unified CDN', () => {
   const html = readFileSync(join(process.cwd(), 'dist', 'index.html'), 'utf8');
   assert.equal(html.includes('<!--maasp-app-->'), false);
-  assert.ok(html.includes('https://cdn.arsvine.com/media/shared/fonts/'));
+  assert.ok(html.includes('https://cdn.arsvine.com'));
   assert.ok(html.includes('https://maasp.arsvine.com/'));
   assert.ok(html.includes('https://github.com/ArsvineZhu/MaaSilverPalace'));
   assert.equal(
@@ -65,4 +65,6 @@ test('prerendered dist/index.html stays safe for non-Windows SSR and uses unifie
     site.fallbackRelease.checksumsUrl.startsWith(`${site.githubRepoUrl}/releases/download/`),
     true,
   );
+  assert.equal(site.characterModelUrl, '/models/ashley.glb');
+  assert.equal(site.characterModelCdnUrl, 'https://cdn.arsvine.com/media/maasp/ashley.glb');
 });

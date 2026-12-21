@@ -1,20 +1,24 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { ArrowUpRight, Check, Code2, Copy, Download, Moon, Sun } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowRight, ArrowUpRight, Check, Copy, Download, Menu, Moon, Sun, X } from 'lucide-react';
 import { site } from '../config/site.mjs';
 import { copy, type Locale } from './i18n';
 import { type ClientOs, formatBytes, shortSha } from './lib/platform';
 import { fetchLatestRelease, type ReleaseMetadata } from './lib/release';
 import './styles.css';
 
+const WebGLStage = lazy(() =>
+  import('./scene/WebGLStage').then((mod) => ({ default: mod.WebGLStage })),
+);
+
 type Theme = 'light' | 'dark';
+type BandTheme = 'dark' | 'light';
 
 function noopSubscribe(): () => void {
   return () => {};
 }
 
 function getClientOs(): ClientOs {
-  const value = document.documentElement.dataset.os;
-  return value === 'windows' ? 'windows' : 'other';
+  return document.documentElement.dataset.os === 'windows' ? 'windows' : 'other';
 }
 
 function getClientTheme(): Theme {
@@ -27,18 +31,37 @@ function getClientLocale(): Locale {
 
 export function App() {
   const os = useSyncExternalStore<ClientOs>(noopSubscribe, getClientOs, () => 'other');
+  const [mounted, setMounted] = useState(false);
+  const [preloaderDone, setPreloaderDone] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>('light');
   const [locale, setLocale] = useState<Locale>('zh-CN');
   const [previewLang, setPreviewLang] = useState<'zh' | 'en'>('zh');
   const [release, setRelease] = useState<ReleaseMetadata>(site.fallbackRelease);
   const [copied, setCopied] = useState(false);
+  const [headerTheme, setHeaderTheme] = useState<BandTheme>('dark');
+  const [activeSection, setActiveSection] = useState<number>(0);
+
+  const progressRef = useRef<number>(0);
+  const heroRef = useRef<HTMLElement>(null);
+  const editorialRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    setMounted(true);
     const initialTheme = getClientTheme();
     const initialLocale = getClientLocale();
     setTheme(initialTheme);
     setLocale(initialLocale);
     setPreviewLang(initialLocale === 'en' ? 'en' : 'zh');
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+      setPreloaderDone(false);
+      const timer = window.setTimeout(() => setPreloaderDone(true), 280);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
   }, []);
 
   useEffect(() => {
@@ -49,16 +72,55 @@ export function App() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    let raf = 0;
+    const updateScroll = () => {
+      raf = 0;
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      progressRef.current = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+
+      const edEl = editorialRef.current;
+      const probeY = 48;
+      if (edEl) {
+        const rect = edEl.getBoundingClientRect();
+        const overEditorial = rect.top <= probeY && rect.bottom >= probeY;
+        const effectiveLight = overEditorial && theme === 'light';
+        setHeaderTheme(effectiveLight ? 'light' : 'dark');
+        if (rect.top > window.innerHeight * 0.4) setActiveSection(0);
+        else if (rect.bottom > window.innerHeight * 0.35) setActiveSection(1);
+        else setActiveSection(2);
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateScroll);
+    };
+    updateScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [theme]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#0E1014' : '#F6F4EF');
     try {
       localStorage.setItem('maasp-theme', next);
     } catch {
-      // Ignore storage failures in private browsing.
+      // Ignore storage errors in private browsing.
     }
   }
 
@@ -70,7 +132,7 @@ export function App() {
     try {
       localStorage.setItem('maasp-locale', next);
     } catch {
-      // Ignore storage failures in private browsing.
+      // Ignore storage errors in private browsing.
     }
   }
 
@@ -86,367 +148,392 @@ export function App() {
 
   const t = copy[locale];
   const isWindows = os === 'windows';
+  const effectiveHeaderTheme: BandTheme = menuOpen ? 'dark' : headerTheme;
   const previewSrc = previewLang === 'en' ? '/preview/gui-en.png' : '/preview/gui-zh.png';
   const previewAlt = previewLang === 'en' ? t.previewAltEn : t.previewAltZh;
 
   return (
-    <div className="page">
-      <header className="site-header">
-        <div className="container header-inner">
-          <div className="brand">
-            <img src="/brand/logo-512.png" alt="MaaSilverPalace" className="brand-logo" />
-            <div className="brand-text">
-              <a href="#top" className="brand-name">
-                {site.name}
-              </a>
-              <span className="brand-divider" aria-hidden="true">
-                /
-              </span>
-              <a
-                href={site.realmOrigin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="brand-sub"
-              >
-                {t.brandSub}
-              </a>
-            </div>
-          </div>
+    <div className="app-shell">
+      <div className={`preloader ${preloaderDone ? 'is-done' : ''}`} aria-hidden="true">
+        <span className="preloader-dot" />
+        <span>MaaSilverPalace</span>
+      </div>
 
-          <nav className="header-nav" aria-label="Primary">
-            <a href="#preview">{t.nav.preview}</a>
-            <a href="#capabilities">{t.nav.capabilities}</a>
-            <a href="#start">{t.nav.start}</a>
-            <a href="#guardrails">{t.nav.guardrails}</a>
-          </nav>
+      <div className="webgl-wrap">
+        {mounted ? (
+          <Suspense fallback={null}>
+            <WebGLStage progressRef={progressRef} />
+          </Suspense>
+        ) : null}
+      </div>
 
-          <div className="header-controls">
-            <button
-              type="button"
-              className="locale-btn"
-              onClick={toggleLocale}
-              aria-label={`Switch language to ${t.switchLocale}`}
+      <header className="floating-header" data-header-theme={effectiveHeaderTheme}>
+        <div className="header-group">
+          <a href="#hero" className="pill pill-circle" aria-label="MaaSilverPalace Home">
+            <img src="/brand/logo-512.png" alt="MaaSilverPalace" />
+          </a>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-controls="site-menu"
+          >
+            {menuOpen ? <X size={14} /> : <Menu size={14} />}
+            <span>{menuOpen ? t.closeLabel : t.menuLabel}</span>
+          </button>
+        </div>
+
+        <div className="header-group">
+          <button
+            type="button"
+            className="pill"
+            onClick={toggleLocale}
+            aria-label={`Switch language to ${t.switchLocale}`}
+          >
+            {t.switchLocale}
+          </button>
+          <button
+            type="button"
+            className="pill pill-circle"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? t.switchThemeLight : t.switchThemeDark}
+            title={theme === 'dark' ? t.switchThemeLight : t.switchThemeDark}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+          {isWindows ? (
+            <a
+              href={release.downloadUrl}
+              download={release.filename}
+              className="pill pill-solid hide-xs"
             >
-              {t.switchLocale}
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? t.switchThemeLight : t.switchThemeDark}
-              title={theme === 'dark' ? t.switchThemeLight : t.switchThemeDark}
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+              <Download size={13} />
+              <span>{t.headerDownload}</span>
+            </a>
+          ) : (
             <a
               href={site.githubRepoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="icon-btn"
-              aria-label={t.nav.github}
-              title={t.nav.github}
+              className="pill pill-solid hide-xs"
             >
-              <Code2 size={16} />
+              <span>{t.headerGithub}</span>
+              <ArrowUpRight size={13} />
             </a>
-          </div>
+          )}
         </div>
       </header>
 
-      <main id="top">
-        <section className="hero">
-          <div className="container hero-grid">
-            <div>
-              <p className="eyebrow">
-                <span className="eyebrow-mark" aria-hidden="true" />
-                <span>{t.eyebrow}</span>
-                <span className="eyebrow-ver">{release.version}</span>
+      <aside className="scroll-rail" data-header-theme={headerTheme} aria-hidden="true">
+        {[0, 1, 2].map((idx) => (
+          <span key={idx} className={`rail-dot ${activeSection === idx ? 'is-active' : ''}`} />
+        ))}
+      </aside>
+
+      <nav id="site-menu" className={`menu-overlay ${menuOpen ? 'is-open' : ''}`} aria-label="Menu">
+        <ul className="menu-list">
+          {t.menuLinks.map((item) => (
+            <li key={item.id}>
+              <a href={`#${item.id}`} onClick={() => setMenuOpen(false)}>
+                <span>{item.label}</span>
+                <span className="menu-meta">{item.meta}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="menu-foot">
+          <div className="menu-foot-links">
+            <a href={site.githubRepoUrl} target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+            <a href={site.githubReleasesUrl} target="_blank" rel="noopener noreferrer">
+              {t.footerReleases}
+            </a>
+            <a href={site.githubIssuesUrl} target="_blank" rel="noopener noreferrer">
+              {t.footerIssues}
+            </a>
+            <a href={site.licenseUrl} target="_blank" rel="noopener noreferrer">
+              {t.footerLicense}
+            </a>
+          </div>
+          <div className="menu-foot-links">
+            <a href={site.realmOrigin} target="_blank" rel="noopener noreferrer">
+              arsvine.com
+            </a>
+            <a href={site.rippleOrigin} target="_blank" rel="noopener noreferrer">
+              ripple.arsvine.com
+            </a>
+            <a href={site.cdnOrigin} target="_blank" rel="noopener noreferrer">
+              cdn.arsvine.com
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <main className="site-content">
+        {/* Act 1: Full-Bleed Obsidian Ashley Halftone Hero Stage */}
+        <section id="hero" ref={heroRef} className="hero-stage">
+          <div className="hero-top">
+            <p className="hero-eyebrow">
+              <span>BUILD {release.version}</span>
+              <span aria-hidden="true">/</span>
+              <span>MAAFRAMEWORK 6.0</span>
+            </p>
+            <h2 className="hero-headline">{t.heroHeadline}</h2>
+            <p className="hero-lead">{t.heroBody}</p>
+          </div>
+
+          <div className="hero-bottom">
+            <div className="hero-lockup">
+              <h1 className="hero-wordmark">MaaSilverPalace</h1>
+              {isWindows ? (
+                <a
+                  href={release.downloadUrl}
+                  download={release.filename}
+                  className="hero-cta-pill"
+                  data-testid="windows-download-btn"
+                >
+                  <span>{t.heroCtaDownload}</span>
+                  <span className="hero-cta-icon" aria-hidden="true">
+                    <Download size={16} />
+                  </span>
+                </a>
+              ) : (
+                <a
+                  href={site.githubRepoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hero-cta-pill"
+                  data-testid="github-link-btn"
+                >
+                  <span>{t.heroCtaGithub}</span>
+                  <span className="hero-cta-icon" aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </span>
+                </a>
+              )}
+            </div>
+            {!isWindows ? (
+              <p className="hero-nonwin-note" data-testid="non-windows-note">
+                {t.heroNonWinNote}
               </p>
+            ) : null}
+          </div>
+        </section>
 
-              <h1 className="hero-title">
-                {t.heroTitle}
-                <span className="hero-title-accent">{t.heroTitleAccent}</span>
-              </h1>
-
-              <p className="hero-lead">{t.heroLead}</p>
-
-              <div className="cta-row">
-                {isWindows ? (
-                  <>
-                    <a
-                      href={release.downloadUrl}
-                      className="btn btn-primary"
-                      download={release.filename}
-                      data-testid="windows-download-btn"
-                    >
-                      <Download size={17} />
-                      <span>{t.downloadBtn}</span>
-                      <span className="btn-meta">
-                        {release.version} · {formatBytes(release.sizeBytes)}
-                      </span>
-                    </a>
-                    <a
-                      href={site.githubRepoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-secondary"
-                      data-testid="github-link-btn"
-                    >
-                      <span>{t.githubBtn}</span>
-                      <ArrowUpRight size={16} />
-                    </a>
-                  </>
-                ) : (
-                  <a
-                    href={site.githubRepoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-primary"
-                    data-testid="github-link-btn"
-                  >
-                    <span>{t.githubPrimaryBtn}</span>
-                    <ArrowUpRight size={16} />
-                  </a>
-                )}
+        {/* Act 2: High-Contrast Polarity-Flip Editorial Band */}
+        <section id="interface" ref={editorialRef} className="editorial-band">
+          <div className="split-shell">
+            <div className="split-frame">
+              <div className="split-copy">
+                <div className="split-block">
+                  <h2 className="split-title">{t.splitTopTitle}</h2>
+                  <ol className="setup-list">
+                    {t.splitTopSteps.map((step) => (
+                      <li key={step.num}>
+                        <span className="setup-num">{step.num}</span>
+                        <span>{step.text}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="split-block">
+                  <h2 className="split-title">{t.splitBottomTitle}</h2>
+                  <ul className="guard-list">
+                    {t.splitBottomGuards.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
 
-              {isWindows ? (
-                <div className="release-strip">
-                  <div className="release-strip-row">
-                    <span className="release-tag">{t.downloadSub}</span>
-                    <span className="release-sep">|</span>
-                    <span>{t.mirrorNote}</span>
+              <div className="split-visual">
+                <div className="preview-controls">
+                  <span className="preview-badge">
+                    {t.previewBadge} / {release.version}
+                  </span>
+                  <div className="seg-tabs" role="tablist" aria-label="Interface preview language">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={previewLang === 'zh'}
+                      className={`seg-tab ${previewLang === 'zh' ? 'is-active' : ''}`}
+                      onClick={() => setPreviewLang('zh')}
+                    >
+                      {t.previewTabZh}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={previewLang === 'en'}
+                      className={`seg-tab ${previewLang === 'en' ? 'is-active' : ''}`}
+                      onClick={() => setPreviewLang('en')}
+                    >
+                      {t.previewTabEn}
+                    </button>
                   </div>
-                  <div className="sha-row">
-                    <span className="sha-label">SHA-256</span>
-                    <code className="sha-value" title={release.sha256}>
-                      {shortSha(release.sha256)}
-                    </code>
-                    <button type="button" className="sha-action" onClick={handleCopySha}>
-                      {copied ? <Check size={13} /> : <Copy size={13} />}
+                </div>
+                <div className="gui-stage">
+                  <div className="gui-frame">
+                    <img src={previewSrc} alt={previewAlt} width={1792} height={1153} />
+                  </div>
+                </div>
+                <div className="verify-bar">
+                  <span className="verify-strong">
+                    BUILD {release.version} / {formatBytes(release.sizeBytes)}
+                  </span>
+                  <span title={release.sha256}>SHA-256 {shortSha(release.sha256)}</span>
+                  <div className="verify-actions">
+                    <button type="button" className="verify-btn" onClick={handleCopySha}>
+                      {copied ? <Check size={12} /> : <Copy size={12} />}
                       <span>{copied ? t.copiedSha : t.copySha}</span>
                     </button>
                     <a
                       href={release.checksumsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="sha-action"
+                      className="verify-btn"
                     >
                       <span>{t.sumsLabel}</span>
                       <ArrowUpRight size={12} />
                     </a>
+                    <a
+                      href={site.githubRepoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="verify-btn"
+                      data-testid={isWindows ? 'github-link-btn' : undefined}
+                    >
+                      <span>GitHub</span>
+                      <ArrowUpRight size={12} />
+                    </a>
                   </div>
                 </div>
-              ) : (
-                <p className="non-win-note" data-testid="non-windows-note">
-                  {t.nonWindowsNote}
-                </p>
-              )}
-            </div>
-
-            <aside className="plate-card" aria-label={t.plateCaption}>
-              <div className="plate-media">
-                <img
-                  src="/art/silver-plate.webp"
-                  alt="Silver Palace architectural plate illustration"
-                  className="plate-image"
-                />
-              </div>
-              <div className="plate-caption">
-                <span>{t.plateCaption}</span>
-                <span className="plate-build">BUILD {release.version}</span>
-              </div>
-              <div className="plate-meta">
-                <span>{t.plateMeta[0]}</span>
-                <span>{t.plateMeta[1]}</span>
-                <span>{t.plateMeta[2]}</span>
-              </div>
-            </aside>
-          </div>
-        </section>
-
-        <section id="preview" className="section section-tint">
-          <div className="container">
-            <div className="section-head">
-              <div>
-                <p className="section-eyebrow">{t.previewEyebrow}</p>
-                <h2 className="section-title">{t.previewTitle}</h2>
-                <p className="section-lead">{t.previewLead}</p>
-              </div>
-              <div className="preview-tabs" role="tablist" aria-label="Interface language preview">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={previewLang === 'zh'}
-                  className={`preview-tab ${previewLang === 'zh' ? 'is-active' : ''}`}
-                  onClick={() => setPreviewLang('zh')}
-                >
-                  {t.previewTabZh}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={previewLang === 'en'}
-                  className={`preview-tab ${previewLang === 'en' ? 'is-active' : ''}`}
-                  onClick={() => setPreviewLang('en')}
-                >
-                  {t.previewTabEn}
-                </button>
-              </div>
-            </div>
-
-            <div className="window-frame">
-              <div className="window-bar">
-                <div className="window-dots" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <span>MaaSilverPalace {release.version}</span>
-                <span>{t.previewBadge}</span>
-              </div>
-              <div className="window-body">
-                <img src={previewSrc} alt={previewAlt} width={1792} height={1153} />
               </div>
             </div>
           </div>
-        </section>
 
-        <section id="capabilities" className="section">
-          <div className="container">
-            <div className="section-head">
+          <div id="modules" className="modules-shell">
+            <div className="modules-head">
               <div>
-                <p className="section-eyebrow">{t.capabilitiesEyebrow}</p>
-                <h2 className="section-title">{t.capabilitiesTitle}</h2>
-                <p className="section-lead">{t.capabilitiesLead}</p>
+                <p className="modules-eyebrow">{t.modulesLabel}</p>
+                <h2 className="modules-title">{t.modulesTitle}</h2>
               </div>
             </div>
-
-            <div className="cap-grid">
-              {t.capabilities.map((item) => (
-                <article className="cap-cell" key={item.index}>
-                  <div className="cap-top">
-                    <span className="cap-index">{item.index}</span>
-                    <span className="cap-tag">{item.tag}</span>
+            <div className="modules-grid">
+              {t.modules.map((item) => (
+                <article className="module-cell" key={item.index}>
+                  <div className="module-top">
+                    <span className="module-idx">{item.index}</span>
+                    <span className="module-tag">{item.tag}</span>
                   </div>
-                  <h3 className="cap-title">{item.title}</h3>
-                  <p className="cap-summary">{item.summary}</p>
+                  <h3 className="module-title">{item.title}</h3>
+                  <p className="module-summary">{item.summary}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section id="start" className="section section-tint">
-          <div className="container split-grid">
+        {/* Act 3: Dark 3D Finale Footer */}
+        <footer id="download" ref={footerRef} className="finale-footer">
+          <div className="finale-cta-block">
+            <h2 className="finale-title">{t.footerTitle}</h2>
+            {isWindows ? (
+              <a href={release.downloadUrl} download={release.filename} className="hero-cta-pill">
+                <span>{t.footerDownload}</span>
+                <span className="hero-cta-icon" aria-hidden="true">
+                  <Download size={16} />
+                </span>
+              </a>
+            ) : (
+              <a
+                href={site.githubRepoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-cta-pill"
+              >
+                <span>{t.footerGithub}</span>
+                <span className="hero-cta-icon" aria-hidden="true">
+                  <ArrowRight size={16} />
+                </span>
+              </a>
+            )}
+          </div>
+
+          <div className="finale-bottom">
             <div>
-              <p className="section-eyebrow">{t.startEyebrow}</p>
-              <h2 className="section-title">{t.startTitle}</h2>
-              <ol className="step-list">
-                {t.steps.map((step) => (
-                  <li className="step-item" key={step.num}>
-                    <span className="step-num">{step.num}</span>
-                    <div>
-                      <h3 className="step-title">{step.title}</h3>
-                      <p className="step-detail">{step.detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <div className="finale-brand">
+                <img src="/brand/logo-512.png" alt="MaaSilverPalace" />
+                <span className="finale-brand-name">{site.name}</span>
+              </div>
+              <p className="finale-note">{t.footerNote}</p>
             </div>
 
-            <div id="guardrails">
-              <p className="section-eyebrow">{t.guardEyebrow}</p>
-              <h2 className="section-title">{t.guardTitle}</h2>
-              <ul className="guard-list">
-                {t.guards.map((guard) => (
-                  <li className="guard-item" key={guard.title}>
-                    <h3 className="guard-title">
-                      <span className="guard-dot" aria-hidden="true" />
-                      <span>{guard.title}</span>
-                    </h3>
-                    <p className="guard-detail">{guard.detail}</p>
+            <div className="finale-cols">
+              <div className="finale-col">
+                <h3>{t.footerColProject}</h3>
+                <ul>
+                  <li>
+                    <a href={site.githubRepoUrl} target="_blank" rel="noopener noreferrer">
+                      <span>GitHub</span>
+                      <ArrowUpRight size={12} />
+                    </a>
                   </li>
-                ))}
-              </ul>
+                  <li>
+                    <a href={site.githubReleasesUrl} target="_blank" rel="noopener noreferrer">
+                      <span>{t.footerReleases}</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                  <li>
+                    <a href={site.githubIssuesUrl} target="_blank" rel="noopener noreferrer">
+                      <span>{t.footerIssues}</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                  <li>
+                    <a href={site.licenseUrl} target="_blank" rel="noopener noreferrer">
+                      <span>{t.footerLicense}</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="finale-col">
+                <h3>{t.footerColEcosystem}</h3>
+                <ul>
+                  <li>
+                    <a href={site.realmOrigin} target="_blank" rel="noopener noreferrer">
+                      <span>arsvine.com</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                  <li>
+                    <a href={site.rippleOrigin} target="_blank" rel="noopener noreferrer">
+                      <span>ripple.arsvine.com</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                  <li>
+                    <a href={site.cdnOrigin} target="_blank" rel="noopener noreferrer">
+                      <span>cdn.arsvine.com</span>
+                      <ArrowUpRight size={12} />
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="finale-legal">
+              <span>{t.footerDisclaimer}</span>
+              <span>maasp.arsvine.com / {release.version}</span>
             </div>
           </div>
-        </section>
+        </footer>
       </main>
-
-      <footer className="site-footer">
-        <div className="container">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <div className="footer-seal">
-                <img src="/art/silver-seal.webp" alt="MaaSilverPalace colophon seal" />
-              </div>
-              <div>
-                <h2 className="footer-title">{site.name}</h2>
-                <p className="footer-note">{t.footerNote}</p>
-              </div>
-            </div>
-
-            <div className="footer-col">
-              <h3>{t.footerProject}</h3>
-              <ul className="footer-links">
-                <li>
-                  <a href={site.githubRepoUrl} target="_blank" rel="noopener noreferrer">
-                    <span>GitHub</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-                <li>
-                  <a href={site.githubReleasesUrl} target="_blank" rel="noopener noreferrer">
-                    <span>{t.footerReleases}</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-                <li>
-                  <a href={site.githubIssuesUrl} target="_blank" rel="noopener noreferrer">
-                    <span>{t.footerIssues}</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-                <li>
-                  <a href={site.licenseUrl} target="_blank" rel="noopener noreferrer">
-                    <span>{t.footerLicense}</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="footer-col">
-              <h3>{t.footerEcosystem}</h3>
-              <ul className="footer-links">
-                <li>
-                  <a href={site.realmOrigin} target="_blank" rel="noopener noreferrer">
-                    <span>arsvine.com</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-                <li>
-                  <a href={site.rippleOrigin} target="_blank" rel="noopener noreferrer">
-                    <span>ripple.arsvine.com</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-                <li>
-                  <a href={site.cdnOrigin} target="_blank" rel="noopener noreferrer">
-                    <span>cdn.arsvine.com</span>
-                    <ArrowUpRight size={13} />
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="footer-bottom">
-            <span>{t.footerRights}</span>
-            <span>maasp.arsvine.com · {release.version}</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

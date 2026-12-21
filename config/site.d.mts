@@ -25,5 +25,7 @@ export declare const site: {
   readonly githubReleasesUrl: string;
   readonly githubIssuesUrl: string;
   readonly licenseUrl: string;
+  readonly characterModelUrl: string;
+  readonly characterModelCdnUrl: string;
   readonly fallbackRelease: ReleaseMetadata;
 };

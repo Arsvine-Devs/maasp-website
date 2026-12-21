@@ -7,7 +7,7 @@
       name="description"
       content="MaaSilverPalace — 《白银之城》开源自动化助手，基于 MaaFramework 6.0 与非侵入式后台交互，提供 Windows x64 便携版图形界面。"
     />
-    <meta name="theme-color" content="#F6F4EF" />
+    <meta name="theme-color" content="#0B0B0D" />
     <meta property="og:title" content="MaaSilverPalace — 《白银之城》自动化助手" />
     <meta
       property="og:description"
@@ -19,15 +19,10 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="preconnect" href="https://cdn.arsvine.com" crossorigin />
     <link
-      rel="stylesheet"
-      href="https://cdn.arsvine.com/media/shared/fonts/realm-fonts-critical.570a4ecb7a9d.css"
-      crossorigin
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn.arsvine.com/media/shared/fonts/realm-fonts-extended.0461ba9d448a.css"
-      media="print"
-      onload="this.media = 'all'"
+      rel="preload"
+      href="/fonts/NimbusSans-Regular.otf"
+      as="font"
+      type="font/otf"
       crossorigin
     />
     <title>MaaSilverPalace — 《白银之城》开源自动化助手</title>
@@ -45,8 +40,6 @@
               : 'light';
         }
         root.dataset.theme = theme;
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0E1014' : '#F6F4EF');
 
         var locale = null;
         try {
