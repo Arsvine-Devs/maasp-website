@@ -1,0 +1,28 @@
+export interface ReleaseMetadata {
+  readonly version: string;
+  readonly filename: string;
+  readonly sizeBytes: number;
+  readonly sha256: string;
+  readonly downloadUrl: string;
+  readonly checksumsUrl: string;
+  readonly publishedAt: string;
+  readonly channel: string;
+}
+
+export declare const site: {
+  readonly id: 'maasp';
+  readonly name: 'MaaSilverPalace';
+  readonly origin: string;
+  readonly cdnOrigin: string;
+  readonly mediaBaseUrl: string;
+  readonly releaseManifestUrl: string;
+  readonly realmOrigin: string;
+  readonly rippleOrigin: string;
+  readonly fontCriticalCssUrl: string;
+  readonly fontExtendedCssUrl: string;
+  readonly githubRepoUrl: string;
+  readonly githubReleasesUrl: string;
+  readonly githubIssuesUrl: string;
+  readonly licenseUrl: string;
+  readonly fallbackRelease: ReleaseMetadata;
+};

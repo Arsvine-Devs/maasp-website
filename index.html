@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-os="other">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="MaaSilverPalace — 《白银之城》开源自动化助手，基于 MaaFramework 6.0 与非侵入式后台交互，提供 Windows x64 便携版图形界面。"
+    />
+    <meta name="theme-color" content="#F6F4EF" />
+    <meta property="og:title" content="MaaSilverPalace — 《白银之城》自动化助手" />
+    <meta
+      property="og:description"
+      content="基于 MaaFramework 6.0 与图像识别的《白银之城》开源自动化工具，一键托管日常、小游戏与有界战斗。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://maasp.arsvine.com/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="preconnect" href="https://cdn.arsvine.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.arsvine.com/media/shared/fonts/realm-fonts-critical.570a4ecb7a9d.css"
+      crossorigin
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.arsvine.com/media/shared/fonts/realm-fonts-extended.0461ba9d448a.css"
+      media="print"
+      onload="this.media = 'all'"
+      crossorigin
+    />
+    <title>MaaSilverPalace — 《白银之城》开源自动化助手</title>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = null;
+        try {
+          theme = localStorage.getItem('maasp-theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        }
+        root.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0E1014' : '#F6F4EF');
+
+        var locale = null;
+        try {
+          locale = localStorage.getItem('maasp-locale');
+        } catch (e) {}
+        if (locale !== 'zh-CN' && locale !== 'en') {
+          var nav = (navigator.language || 'zh-CN').toLowerCase();
+          locale = nav.startsWith('zh') ? 'zh-CN' : 'en';
+        }
+        root.lang = locale;
+
+        var params = new URLSearchParams(window.location.search);
+        var overrideOs = params.get('os');
+        var os = 'other';
+        if (overrideOs === 'windows' || overrideOs === 'other') {
+          os = overrideOs;
+        } else {
+          var uad = navigator.userAgentData && navigator.userAgentData.platform;
+          var ua = navigator.userAgent || '';
+          var isMobileWin = /windows phone|iemobile|wpdesktop/i.test(ua);
+          var isMobile = /android|iphone|ipad|ipod|mobile/i.test(ua);
+          var isWin = uad
+            ? /^win/i.test(uad) && !isMobile
+            : /windows nt|win64|win32|wow64/i.test(ua) && !isMobileWin && !isMobile;
+          os = isWin ? 'windows' : 'other';
+        }
+        root.dataset.os = os;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--maasp-app--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

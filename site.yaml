@@ -1,0 +1,13 @@
+version: 1
+services:
+  - id: maasp
+    runtime: static
+    production:
+      branch: main
+      hostname: maasp.arsvine.com
+    health: /
+    capabilities: [public-media]
+    build:
+      type: static
+      directory: .
+      output: dist
