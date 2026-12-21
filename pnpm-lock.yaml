@@ -235,6 +235,15 @@ importers:
       '@arsvine/site-config':
         specifier: github:Arsvine-Devs/platform#717cccfce5a82155511769112529b3c6930bf912&path:/packages/site-config
         version: https://codeload.github.com/Arsvine-Devs/platform/tar.gz/717cccfce5a82155511769112529b3c6930bf912#path:/packages/site-config
+      '@mochiya/three-liltoon':
+        specifier: 0.1.9
+        version: 0.1.9(three@0.188.0)
+      '@pixiv/three-vrm-springbone':
+        specifier: 3.6.1
+        version: 3.6.1(three@0.188.0)
+      gsap:
+        specifier: 3.15.0
+        version: 3.15.0
       lucide-react:
         specifier: 1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -292,6 +301,19 @@ packages:
       {
         integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==,
       }
+
+  '@mochiya/three-liltoon@0.1.9':
+    resolution:
+      {
+        integrity: sha512-SxJZkJYkSzLLEzYFQuDjPjPYsNpWcIL8LNwhnhTGwY36ClVKTk7FdYyVYH36siEkzLC+RFjJqES1mr8zjHMjkA==,
+      }
+    engines: { node: '>=20' }
+    peerDependencies:
+      '@pixiv/three-vrm': '>=3.4.0 <4'
+      three: '>=0.180.0 <0.190.0'
+    peerDependenciesMeta:
+      '@pixiv/three-vrm':
+        optional: true
 
   '@oxc-project/types@0.163.0':
     resolution:
@@ -477,6 +499,38 @@ packages:
     engines: { node: ^20.19.0 || >=22.12.0 }
     cpu: [x64]
     os: [win32]
+
+  '@pixiv/three-vrm-springbone@3.6.1':
+    resolution:
+      {
+        integrity: sha512-eS4d6mX21qqwg78p50s4nuHNXo/hGBPHEipikWXXX2hreV5SexXPlkQ4RB+xplQBJF8szi5Vw8RIMeSmM72h5Q==,
+      }
+    peerDependencies:
+      three: '>=0.137'
+
+  '@pixiv/types-vrm-0.0@3.6.1':
+    resolution:
+      {
+        integrity: sha512-pSXTASoT0w/NIVMm3Bif6FbWzTeb+XmoWVHPQaIm2s9F1t0cd+utN3oydwom05a06/Q56/+myWmYhIbdn5Lufg==,
+      }
+
+  '@pixiv/types-vrmc-springbone-1.0@3.6.1':
+    resolution:
+      {
+        integrity: sha512-8Je7qq/uFUrymlTrKH6RGK//d0OvNBwR7mWI0YOCztzaW6CXxZ6T2BPx/K2fgbbl1PkqZ5tM7WxAod6Axm2tgA==,
+      }
+
+  '@pixiv/types-vrmc-springbone-extended-collider-1.0@3.6.1':
+    resolution:
+      {
+        integrity: sha512-7SKLiiDA+BkDNsoJDBh/Ay62vyuwBH1ehl00UwBsXjdCcJIIrf5gMDSW0jdPzu7hVwBNrNyFjlreDGLzrK+8XQ==,
+      }
+
+  '@pixiv/types-vrmc-springbone-limit-1.0@3.6.1':
+    resolution:
+      {
+        integrity: sha512-yQ2AwRLgNL/KxPsxq4noGdLDHgS8eVoyTtkgh7eC5p/Ao3YeuMG3b8I5M4RO1Bg9Ffl/LYnldsNyPxAcKoskBg==,
+      }
 
   '@rolldown/binding-android-arm-eabi@1.5.1':
     resolution:
@@ -924,6 +978,12 @@ packages:
     engines: { node: ^8.16.0 || ^10.6.0 || >=11.0.0 }
     os: [darwin]
 
+  gsap@3.15.0:
+    resolution:
+      {
+        integrity: sha512-dMW4CWBTUK1AEEDeZc1g4xpPGIrSf9fJF960qbTZmN/QwZIWY5wgliS6JWl9/25fpTGJrMRtSjGtOmPnfjZB+A==,
+      }
+
   lightningcss-android-arm64@1.33.0:
     resolution:
       {
@@ -1228,6 +1288,10 @@ snapshots:
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
+  '@mochiya/three-liltoon@0.1.9(three@0.188.0)':
+    dependencies:
+      three: 0.188.0
+
   '@oxc-project/types@0.163.0': {}
 
   '@oxlint/binding-android-arm-eabi@1.98.0':
@@ -1286,6 +1350,22 @@ snapshots:
 
   '@oxlint/binding-win32-x64-msvc@1.98.0':
     optional: true
+
+  '@pixiv/three-vrm-springbone@3.6.1(three@0.188.0)':
+    dependencies:
+      '@pixiv/types-vrm-0.0': 3.6.1
+      '@pixiv/types-vrmc-springbone-1.0': 3.6.1
+      '@pixiv/types-vrmc-springbone-extended-collider-1.0': 3.6.1
+      '@pixiv/types-vrmc-springbone-limit-1.0': 3.6.1
+      three: 0.188.0
+
+  '@pixiv/types-vrm-0.0@3.6.1': {}
+
+  '@pixiv/types-vrmc-springbone-1.0@3.6.1': {}
+
+  '@pixiv/types-vrmc-springbone-extended-collider-1.0@3.6.1': {}
+
+  '@pixiv/types-vrmc-springbone-limit-1.0@3.6.1': {}
 
   '@rolldown/binding-android-arm-eabi@1.5.1':
     optional: true
@@ -1446,6 +1526,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  gsap@3.15.0: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true

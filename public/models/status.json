@@ -1,3 +1,19 @@
 {
-  "modelUrl": "/models/ashley.glb"
+  "modelUrl": "/models/ashley.glb",
+  "liteModelUrl": "/models/ashley-lite.glb",
+  "emberModelUrl": "/models/ashley-ember.glb",
+  "emberLiteModelUrl": "/models/ashley-ember-lite.glb",
+  "emberProbability": 0.25,
+  "placeholders": {
+    "normal": {
+      "hero": "/models/placeholder-normal-hero.webp",
+      "modules": "/models/placeholder-normal-modules.webp",
+      "download": "/models/placeholder-normal-download.webp"
+    },
+    "ember": {
+      "hero": "/models/placeholder-ember-hero.webp",
+      "modules": "/models/placeholder-ember-modules.webp",
+      "download": "/models/placeholder-ember-download.webp"
+    }
+  }
 }

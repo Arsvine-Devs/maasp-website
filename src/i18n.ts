@@ -46,6 +46,8 @@ export interface SiteCopy {
   readonly footerLicense: string;
   readonly footerDisclaimer: string;
   readonly footerNote: string;
+  readonly prevSceneLabel: string;
+  readonly nextSceneLabel: string;
 }
 
 export const copy: Record<Locale, SiteCopy> = {
@@ -59,8 +61,8 @@ export const copy: Record<Locale, SiteCopy> = {
     headerGithub: 'GitHub',
     menuLinks: [
       { id: 'hero', label: '概览', meta: '01' },
-      { id: 'interface', label: '界面与护栏', meta: '02' },
-      { id: 'modules', label: '核心模块', meta: '03' },
+      { id: 'modules', label: '核心模块', meta: '02' },
+      { id: 'interface', label: '界面与护栏', meta: '03' },
       { id: 'download', label: '获取与致谢', meta: '04' },
     ],
     heroHeadline: '《白银之城》自动化助手，\n一键接管日常。',
@@ -139,6 +141,8 @@ export const copy: Record<Locale, SiteCopy> = {
     footerLicense: 'MITNC-1.0',
     footerDisclaimer: '非官方开源项目，与《白银之城》官方无隶属关系。',
     footerNote: '仅提供 Windows x64 便携版图形界面。',
+    prevSceneLabel: '上一页',
+    nextSceneLabel: '下一页',
   },
   en: {
     menuLabel: 'Menu',
@@ -150,8 +154,8 @@ export const copy: Record<Locale, SiteCopy> = {
     headerGithub: 'GitHub',
     menuLinks: [
       { id: 'hero', label: 'Overview', meta: '01' },
-      { id: 'interface', label: 'Interface & Safety', meta: '02' },
-      { id: 'modules', label: 'Modules', meta: '03' },
+      { id: 'modules', label: 'Modules', meta: '02' },
+      { id: 'interface', label: 'Interface & Safety', meta: '03' },
       { id: 'download', label: 'Get MaaSP', meta: '04' },
     ],
     heroHeadline: 'Silver Palace automation,\nquietly on autopilot.',
@@ -231,5 +235,7 @@ export const copy: Record<Locale, SiteCopy> = {
     footerLicense: 'MITNC-1.0',
     footerDisclaimer: 'Unofficial open-source project, not affiliated with Silver Palace.',
     footerNote: 'Windows x64 portable GUI only.',
+    prevSceneLabel: 'Previous scene',
+    nextSceneLabel: 'Next scene',
   },
 };

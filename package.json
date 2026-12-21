@@ -22,6 +22,9 @@
   },
   "dependencies": {
     "@arsvine/site-config": "github:Arsvine-Devs/platform#717cccfce5a82155511769112529b3c6930bf912&path:/packages/site-config",
+    "@mochiya/three-liltoon": "0.1.9",
+    "@pixiv/three-vrm-springbone": "3.6.1",
+    "gsap": "3.15.0",
     "lucide-react": "1.94.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
