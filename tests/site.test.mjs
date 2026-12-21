@@ -56,5 +56,13 @@ test('prerendered dist/index.html stays safe for non-Windows SSR and uses unifie
     'SSR markup must default to non-Windows with no download button',
   );
   assert.equal(site.cdnOrigin, 'https://cdn.arsvine.com');
-  assert.equal(site.fallbackRelease.downloadUrl.startsWith(`${site.mediaBaseUrl}/`), true);
+  assert.equal(site.releaseManifestUrl, 'https://dl.arsvine.com/maasp/latest.json');
+  assert.equal(
+    site.fallbackRelease.downloadUrl.startsWith(`${site.githubRepoUrl}/releases/download/`),
+    true,
+  );
+  assert.equal(
+    site.fallbackRelease.checksumsUrl.startsWith(`${site.githubRepoUrl}/releases/download/`),
+    true,
+  );
 });

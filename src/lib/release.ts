@@ -7,6 +7,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isAllowedReleaseUrl(url: string): boolean {
+  return (
+    url.startsWith(`${site.releaseBaseUrl}/`) ||
+    url.startsWith(`${site.githubRepoUrl}/releases/download/`)
+  );
+}
+
 export function parseReleaseManifest(raw: unknown): ReleaseMetadata | null {
   if (!isRecord(raw)) return null;
   const { version, filename, sizeBytes, sha256, downloadUrl, checksumsUrl, publishedAt, channel } =
@@ -22,9 +29,9 @@ export function parseReleaseManifest(raw: unknown): ReleaseMetadata | null {
     typeof sha256 !== 'string' ||
     !/^[a-f0-9]{64}$/i.test(sha256) ||
     typeof downloadUrl !== 'string' ||
-    !downloadUrl.startsWith(`${site.mediaBaseUrl}/`) ||
+    !isAllowedReleaseUrl(downloadUrl) ||
     typeof checksumsUrl !== 'string' ||
-    !checksumsUrl.startsWith(`${site.mediaBaseUrl}/`)
+    !isAllowedReleaseUrl(checksumsUrl)
   ) {
     return null;
   }

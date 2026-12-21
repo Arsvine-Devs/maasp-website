@@ -18,7 +18,7 @@
     "build": "pnpm typecheck && node scripts/build-site.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm build && pnpm test",
-    "release:sync": "node scripts/sync-vps-release.mjs"
+    "release:sync": "node scripts/sync-r2-release.mjs"
   },
   "dependencies": {
     "@arsvine/site-config": "github:Arsvine-Devs/platform#717cccfce5a82155511769112529b3c6930bf912&path:/packages/site-config",

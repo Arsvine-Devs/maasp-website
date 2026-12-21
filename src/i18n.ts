@@ -84,7 +84,7 @@ export const copy: Record<Locale, SiteCopy> = {
     githubBtn: '查看 GitHub',
     githubPrimaryBtn: '在 GitHub 查看项目',
     nonWindowsNote: '当前版本仅提供 Windows x64 便携版图形界面；请在 Windows 电脑下载运行。',
-    mirrorNote: '由 Arsvine VPS 镜像直连 · 仅保留最新版本',
+    mirrorNote: '官方便携版归档，附带 SHA-256 校验',
     copySha: '复制 SHA-256',
     copiedSha: '已复制',
     sumsLabel: '校验文件',
@@ -218,7 +218,7 @@ export const copy: Record<Locale, SiteCopy> = {
     githubPrimaryBtn: 'View on GitHub',
     nonWindowsNote:
       'This build targets Windows x64 portable GUI only. Open this page on a Windows PC to download.',
-    mirrorNote: 'Direct Arsvine VPS mirror · Latest build only',
+    mirrorNote: 'Official portable archive with SHA-256 checksum',
     copySha: 'Copy SHA-256',
     copiedSha: 'Copied',
     sumsLabel: 'Checksums',

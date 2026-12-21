@@ -14,7 +14,8 @@ export declare const site: {
   readonly name: 'MaaSilverPalace';
   readonly origin: string;
   readonly cdnOrigin: string;
-  readonly mediaBaseUrl: string;
+  readonly releaseOrigin: string;
+  readonly releaseBaseUrl: string;
   readonly releaseManifestUrl: string;
   readonly realmOrigin: string;
   readonly rippleOrigin: string;
