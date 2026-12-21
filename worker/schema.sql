@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS monthly_usage (
+  month TEXT PRIMARY KEY,
+  bytes_served INTEGER NOT NULL DEFAULT 0,
+  requests INTEGER NOT NULL DEFAULT 0,
+  tripped INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);

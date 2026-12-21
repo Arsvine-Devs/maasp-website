@@ -143,21 +143,25 @@ async function r2Request({
   return response;
 }
 
-function extractXmlKeys(xml) {
-  const keys = [];
-  const pattern = /<Key>([^<]+)<\/Key>/g;
-  let match;
-  while ((match = pattern.exec(xml)) !== null) {
-    keys.push(
-      match[1]
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'"),
-    );
+const MAX_BUCKET_BYTES = 8 * 1024 * 1024 * 1024; // 8 GiB storage guard (< 10 GB free tier)
+
+function extractXmlEntries(xml) {
+  const entries = [];
+  const blockPattern = /<Contents>([\s\S]*?)<\/Contents>/g;
+  let block;
+  while ((block = blockPattern.exec(xml)) !== null) {
+    const keyMatch = /<Key>([^<]+)<\/Key>/.exec(block[1]);
+    const sizeMatch = /<Size>(\d+)<\/Size>/.exec(block[1]);
+    if (!keyMatch) continue;
+    const key = keyMatch[1]
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'");
+    entries.push({ key, size: sizeMatch ? Number(sizeMatch[1]) : 0 });
   }
-  return keys;
+  return entries;
 }
 
 const opts = parseArgs(process.argv.slice(2));
@@ -206,6 +210,20 @@ const zipKey = `${prefix}/${filename}`;
 const sumsKey = `${prefix}/SHA256SUMS.txt`;
 const manifestKey = `${prefix}/latest.json`;
 
+const listRes = await r2Request({
+  ...r2Auth,
+  method: 'GET',
+  query: { 'list-type': '2', prefix: `${prefix}/` },
+});
+const existingEntries = extractXmlEntries(await listRes.text());
+const existingTotal = existingEntries.reduce((sum, item) => sum + item.size, 0);
+const reusableSize = existingEntries
+  .filter((item) => item.key === zipKey)
+  .reduce((sum, item) => sum + item.size, 0);
+if (existingTotal - reusableSize + sizeBytes > MAX_BUCKET_BYTES) {
+  throw new Error(`Bucket storage limit exceeded (${MAX_BUCKET_BYTES} bytes max)`);
+}
+
 await r2Request({
   ...r2Auth,
   method: 'PUT',
@@ -231,16 +249,14 @@ await r2Request({
   cacheControl: 'public, max-age=300',
 });
 
-const listRes = await r2Request({
-  ...r2Auth,
-  method: 'GET',
-  query: { 'list-type': '2', prefix: `${prefix}/MaaSilverPalace-win-x86_64-` },
-});
-const existingKeys = extractXmlKeys(await listRes.text());
-for (const key of existingKeys) {
-  if (key !== zipKey && key.endsWith('.zip')) {
-    await r2Request({ ...r2Auth, method: 'DELETE', objectKey: key });
-    console.log(`[sync-r2-release] deleted stale archive: ${key}`);
+for (const item of existingEntries) {
+  if (
+    item.key !== zipKey &&
+    item.key.startsWith(`${prefix}/MaaSilverPalace-win-x86_64-`) &&
+    item.key.endsWith('.zip')
+  ) {
+    await r2Request({ ...r2Auth, method: 'DELETE', objectKey: item.key });
+    console.log(`[sync-r2-release] deleted stale archive: ${item.key}`);
   }
 }
 
