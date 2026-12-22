@@ -14,7 +14,8 @@ const ALLOWED_ORIGIN = 'https://maasp.arsvine.com';
 const PUBLIC_ORIGIN = 'https://dl.arsvine.com';
 const GITHUB_REPO = 'https://github.com/ArsvineZhu/MaaSilverPalace';
 const PREFIX = 'maasp';
-const ZIP_RE = /^\/maasp\/(MaaSilverPalace-win-x86_64-([A-Za-z0-9._-]+)\.zip)$/;
+const ZIP_RE =
+  /^\/maasp\/(MaaSilverPalace-win-x86_64-([A-Za-z0-9._-]+?)(?:-(?:online|full))?\.zip)$/;
 const FILENAME_RE = /^MaaSilverPalace-win-x86_64-[A-Za-z0-9._-]+\.zip$/;
 const TAG_RE = /^[A-Za-z0-9._-]+$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
