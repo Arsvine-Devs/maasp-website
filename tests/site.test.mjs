@@ -1,20 +1,27 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { site } from '../config/site.mjs';
+import { detectPlatform, formatBytes, shortSha } from '../src/lib/platform.ts';
+import { parseReleaseManifest } from '../src/lib/release.ts';
+import { SCENE_DEFS, getSceneDef } from '../src/lib/scenes.ts';
+import { parseRigSelection } from '../src/scene/rigManifest.ts';
 
 const GRADIENT_PATTERN =
   /\b(?:linear|radial|conic|repeating-linear|repeating-radial)-gradient\s*\(/i;
 
-function detectPlatform(userAgent, uaDataPlatform = '') {
-  const ua = userAgent || '';
-  const platform = uaDataPlatform || '';
-  const isMobile = /android|iphone|ipad|ipod|mobile|windows phone|iemobile|wpdesktop/i.test(ua);
-  if (isMobile) return 'other';
-  if (platform) return /^win/i.test(platform) ? 'windows' : 'other';
-  if (/windows nt|win64|win32|wow64/i.test(ua)) return 'windows';
-  return 'other';
+function collectCssFiles(dir) {
+  const results = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectCssFiles(fullPath));
+    } else if (entry.name.endsWith('.css')) {
+      results.push(fullPath);
+    }
+  }
+  return results;
 }
 
 test('detectPlatform allows only desktop Windows to show download button', () => {
@@ -32,16 +39,114 @@ test('detectPlatform allows only desktop Windows to show download button', () =>
   assert.equal(detectPlatform(''), 'other');
 });
 
-test('source CSS and built CSS contain zero gradients', () => {
-  const srcCss = readFileSync(join(process.cwd(), 'src', 'styles.css'), 'utf8');
-  assert.equal(GRADIENT_PATTERN.test(srcCss), false, 'src/styles.css must not use gradients');
+test('formatBytes, shortSha, parseReleaseManifest, and SCENE_DEFS enforce invariants', () => {
+  assert.equal(formatBytes(0), '—');
+  assert.equal(formatBytes(2048), '2 KB');
+  assert.equal(formatBytes(5 * 1024 * 1024), '5.0 MB');
+  assert.equal(shortSha('short'), 'short');
+  assert.equal(shortSha('0123456789abcdeffedcba9876543210'), '0123456789ab…76543210');
+
+  const valid = parseReleaseManifest({
+    version: 'v1.2.3',
+    filename: 'MaaSilverPalace-win-x64.zip',
+    sizeBytes: 1024,
+    sha256: 'A'.repeat(64),
+    downloadUrl: `${site.releaseBaseUrl}/v1.2.3/MaaSilverPalace-win-x64.zip`,
+    checksumsUrl: `${site.githubRepoUrl}/releases/download/v1.2.3/SHA256SUMS.txt`,
+  });
+  assert.ok(valid);
+  assert.equal(valid.sha256, 'a'.repeat(64));
+  assert.equal(valid.channel, 'experimental');
+  assert.equal(
+    parseReleaseManifest({
+      version: 'v1.2.3',
+      filename: 'bad.exe',
+      sizeBytes: 1024,
+      sha256: 'a'.repeat(64),
+      downloadUrl: `${site.releaseBaseUrl}/v1.2.3/bad.exe`,
+      checksumsUrl: `${site.releaseBaseUrl}/v1.2.3/SHA256SUMS.txt`,
+    }),
+    null,
+  );
+  assert.equal(
+    parseReleaseManifest({
+      version: 'v1.2.3',
+      filename: 'ok.zip',
+      sizeBytes: 1024,
+      sha256: 'a'.repeat(64),
+      downloadUrl: 'https://evil.example/ok.zip',
+      checksumsUrl: `${site.releaseBaseUrl}/v1.2.3/SHA256SUMS.txt`,
+    }),
+    null,
+  );
+
+  assert.equal(SCENE_DEFS.length, 4);
+  assert.deepEqual(
+    SCENE_DEFS.map((s) => s.id),
+    ['hero', 'modules', 'interface', 'download'],
+  );
+  assert.equal(getSceneDef(-1).id, 'hero');
+  assert.equal(getSceneDef(99).id, 'download');
+  assert.equal(getSceneDef(2).isOpaque, true);
+  assert.deepEqual(
+    SCENE_DEFS.filter((s) => s.isOpaque).map((s) => s.id),
+    ['interface'],
+  );
+
+  const manifest = {
+    modelUrl: '/models/ashley.glb',
+    liteModelUrl: '/models/ashley-lite.glb',
+    emberModelUrl: '/models/ashley-ember.glb',
+    emberLiteModelUrl: '/models/ashley-ember-lite.glb',
+    emberProbability: 0.25,
+    placeholders: {
+      normal: { hero: '/models/p-n-h.webp', modules: '/models/p-n-m.webp' },
+      ember: { hero: '/models/p-e-h.webp', download: '/models/p-e-d.webp' },
+    },
+  };
+  assert.equal(parseRigSelection(manifest, false, undefined, () => 0.1).form, 'ember');
+  assert.equal(
+    parseRigSelection(manifest, true, undefined, () => 0.1).modelUrl,
+    '/models/ashley-ember-lite.glb',
+  );
+  assert.equal(parseRigSelection(manifest, false, undefined, () => 0.9).form, 'normal');
+  assert.equal(
+    parseRigSelection(manifest, true, 'normal', () => 0.0).modelUrl,
+    '/models/ashley-lite.glb',
+  );
+  assert.deepEqual(parseRigSelection(manifest, false, 'ember').placeholders.ember, {
+    hero: '/models/p-e-h.webp',
+    modules: undefined,
+    download: '/models/p-e-d.webp',
+  });
+});
+
+test('all source CSS and built CSS contain zero gradients', () => {
+  const srcCssFiles = collectCssFiles(join(process.cwd(), 'src'));
+  assert.ok(srcCssFiles.length >= 4, 'expected modular CSS files under src/');
+  for (const file of srcCssFiles) {
+    const css = readFileSync(file, 'utf8');
+    assert.equal(GRADIENT_PATTERN.test(css), false, `${file} must not use gradients`);
+  }
 
   const assetsDir = join(process.cwd(), 'dist', 'assets');
-  for (const name of readdirSync(assetsDir)) {
-    if (!name.endsWith('.css')) continue;
-    const built = readFileSync(join(assetsDir, name), 'utf8');
-    assert.equal(GRADIENT_PATTERN.test(built), false, `${name} must not use gradients`);
+  if (existsSync(assetsDir)) {
+    for (const name of readdirSync(assetsDir)) {
+      if (!name.endsWith('.css')) continue;
+      const built = readFileSync(join(assetsDir, name), 'utf8');
+      assert.equal(GRADIENT_PATTERN.test(built), false, `${name} must not use gradients`);
+    }
   }
+});
+
+test('upstream app license copy uses AGPL-3.0 with zero MITNC references', () => {
+  const i18n = readFileSync(join(process.cwd(), 'src', 'i18n.ts'), 'utf8');
+  assert.ok(i18n.includes('AGPL-3.0'));
+  assert.equal(i18n.includes('MITNC'), false, 'src/i18n.ts must not mention MITNC');
+
+  const html = readFileSync(join(process.cwd(), 'dist', 'index.html'), 'utf8');
+  assert.ok(html.includes('AGPL-3.0'));
+  assert.equal(html.includes('MITNC'), false, 'dist/index.html must not mention MITNC');
 });
 
 test('prerendered dist/index.html stays safe for non-Windows SSR and uses unified CDN', () => {

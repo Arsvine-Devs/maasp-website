@@ -1,19 +1,7 @@
 import * as THREE from 'three';
-import type { Vec3 } from './posePresets';
+import type { ArmIkTarget, Vec3 } from './types';
 
-export interface ArmIkTarget {
-  /** Desired wrist position in character-root local meters (+X = char left, +Y = up from feet, +Z = forward). */
-  readonly wrist: Vec3;
-  /** Elbow pole hint in character-root local meters (keeps elbow bending anatomically). */
-  readonly elbowPole: Vec3;
-  /** Desired direction of fingerDir ('hand') or fixed sword blade +Y ('sword') in character-root space. */
-  readonly handAim: Vec3;
-  /** Desired palmNormal ('hand') or sword crossguard/edge +X ('sword') hint in character-root space. */
-  readonly handUp: Vec3;
-  readonly aimMode: 'hand' | 'sword';
-  /** Anatomical finger curl around pinky->index axis: ~0.28 relaxed, ~0.50 soft cup, ~1.22 tight sword fist. */
-  readonly fingerCurl: number;
-}
+export type { ArmIkTarget, Vec3 };
 
 export interface FingerEntry {
   bone: THREE.Bone;
@@ -29,15 +17,20 @@ export interface SolvedArmPose {
   handQ: THREE.Quaternion;
 }
 
-// Measured exact hand basis constants from ashley_raw.glb & ashley_ember_raw.glb.
+export interface SwordMount {
+  readonly pivot: THREE.Group;
+  attachToHand: (handBone: THREE.Bone, side: 'left' | 'right') => void;
+}
+
+// Measured hand basis constants from ashley_raw.glb & ashley_ember_raw.glb.
 const RIGHT_FINGER_DIR = new THREE.Vector3(-0.801, -0.598, -0.017).normalize();
-const RIGHT_ACROSS_DIR = new THREE.Vector3(-0.224, -0.026, 0.974).normalize(); // pinky -> index
+const RIGHT_ACROSS_DIR = new THREE.Vector3(-0.224, -0.026, 0.974).normalize();
 const RIGHT_PALM_NORMAL = new THREE.Vector3()
   .crossVectors(RIGHT_ACROSS_DIR, RIGHT_FINGER_DIR)
   .normalize();
 
 const LEFT_FINGER_DIR = new THREE.Vector3(0.801, -0.598, -0.017).normalize();
-const LEFT_ACROSS_DIR = new THREE.Vector3(0.224, -0.026, 0.974).normalize(); // pinky -> index
+const LEFT_ACROSS_DIR = new THREE.Vector3(0.224, -0.026, 0.974).normalize();
 const LEFT_PALM_NORMAL = new THREE.Vector3()
   .crossVectors(LEFT_FINGER_DIR, LEFT_ACROSS_DIR)
   .normalize();
@@ -63,7 +56,7 @@ const SWORD_IN_RIGHT_HAND_Q = new THREE.Quaternion().setFromRotationMatrix(
   new THREE.Matrix4().makeBasis(SWORD_LOCAL_EDGE_DIR, SWORD_LOCAL_BLADE_DIR, SWORD_LOCAL_FLAT_DIR),
 );
 
-// Rigid mirrored sword-in-fist mount basis inside leftHand local space.
+// Mirrored sword-in-fist mount basis inside leftHand local space.
 const LEFT_SWORD_GRIP_POS = new THREE.Vector3(0.057, -0.06, 0.005);
 const LEFT_SWORD_LOCAL_BLADE_DIR = new THREE.Vector3()
   .copy(LEFT_ACROSS_DIR)
@@ -85,18 +78,13 @@ const SWORD_IN_LEFT_HAND_Q = new THREE.Quaternion().setFromRotationMatrix(
   ),
 );
 
-export interface SwordMount {
-  readonly pivot: THREE.Group;
-  attachToHand: (handBone: THREE.Bone, side: 'left' | 'right') => void;
-}
-
 export function createSwordMount(rawSword: THREE.Object3D): SwordMount | null {
   if (!rawSword.parent) return null;
 
   const pivot = new THREE.Group();
   pivot.name = 'emberSwordPivot';
 
-  // Undo dummy conversion offset [-0.045, -0.035, 0.012] and seat hilt grip at pivot origin.
+  // Undo converter offset [-0.045, -0.035, 0.012] and seat hilt grip at pivot origin.
   rawSword.position.set(
     rawSword.position.x + 0.045,
     rawSword.position.y + 0.035 - 0.025,
@@ -119,9 +107,8 @@ export function createSwordMount(rawSword: THREE.Object3D): SwordMount | null {
   };
 }
 
-// Reusable scratch math objects to keep per-frame allocations at zero.
-const _invModel = new THREE.Matrix4();
-const _modelWorldQ = new THREE.Quaternion();
+const _invRoot = new THREE.Matrix4();
+const _rootWorldQ = new THREE.Quaternion();
 const _parentWorldQ = new THREE.Quaternion();
 const _modelToParentQ = new THREE.Quaternion();
 const _swingQ = new THREE.Quaternion();
@@ -152,7 +139,7 @@ const _curlQ = new THREE.Quaternion();
 
 function computeModelToParentQ(parent: THREE.Object3D, out: THREE.Quaternion): THREE.Quaternion {
   parent.getWorldQuaternion(_parentWorldQ);
-  return out.copy(_parentWorldQ).invert().multiply(_modelWorldQ);
+  return out.copy(_parentWorldQ).invert().multiply(_rootWorldQ);
 }
 
 function orthonormalizeUp(fwd: THREE.Vector3, upHint: THREE.Vector3, out: THREE.Vector3): void {
@@ -182,12 +169,12 @@ export function solveTwoBoneArmIK(
   const origHand = hand.quaternion.clone();
 
   root.updateMatrixWorld(true);
-  _invModel.copy(root.matrixWorld).invert();
-  root.getWorldQuaternion(_modelWorldQ);
+  _invRoot.copy(root.matrixWorld).invert();
+  root.getWorldQuaternion(_rootWorldQ);
 
-  upperArm.getWorldPosition(_s).applyMatrix4(_invModel);
-  lowerArm.getWorldPosition(_e).applyMatrix4(_invModel);
-  hand.getWorldPosition(_w).applyMatrix4(_invModel);
+  upperArm.getWorldPosition(_s).applyMatrix4(_invRoot);
+  lowerArm.getWorldPosition(_e).applyMatrix4(_invRoot);
+  hand.getWorldPosition(_w).applyMatrix4(_invRoot);
 
   const l1 = _e.distanceTo(_s);
   const l2 = _w.distanceTo(_e);
@@ -204,7 +191,6 @@ export function solveTwoBoneArmIK(
   }
   _t.copy(_s).addScaledVector(_dir, d);
 
-  // Law of Cosines in the (S, T, elbowPole) plane.
   const cosA = Math.min(Math.max((l1 * l1 + d * d - l2 * l2) / Math.max(2 * l1 * d, 1e-6), -1), 1);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
 
@@ -221,7 +207,6 @@ export function solveTwoBoneArmIK(
     .addScaledVector(_dir, l1 * cosA)
     .addScaledVector(_bendDir, l1 * sinA);
 
-  // Step 1: Swing upperArm toward E_target in upperArm.parent space.
   if (upperArm.parent) {
     computeModelToParentQ(upperArm.parent, _modelToParentQ);
     _curDir.subVectors(_e, _s).normalize().applyQuaternion(_modelToParentQ);
@@ -230,10 +215,9 @@ export function solveTwoBoneArmIK(
     upperArm.quaternion.premultiply(_swingQ);
   }
 
-  // Step 2: Swing lowerArm toward clamped wrist target T in lowerArm.parent space.
   upperArm.updateMatrixWorld(true);
-  lowerArm.getWorldPosition(_e).applyMatrix4(_invModel);
-  hand.getWorldPosition(_w).applyMatrix4(_invModel);
+  lowerArm.getWorldPosition(_e).applyMatrix4(_invRoot);
+  hand.getWorldPosition(_w).applyMatrix4(_invRoot);
   if (lowerArm.parent) {
     computeModelToParentQ(lowerArm.parent, _modelToParentQ);
     _curDir.subVectors(_w, _e).normalize().applyQuaternion(_modelToParentQ);
@@ -242,7 +226,6 @@ export function solveTwoBoneArmIK(
     lowerArm.quaternion.premultiply(_swingQ);
   }
 
-  // Step 3: Orient hand (or mounted sword basis) cleanly via SO(3) basis alignment.
   lowerArm.updateMatrixWorld(true);
   if (hand.parent) {
     const srcFwd =
