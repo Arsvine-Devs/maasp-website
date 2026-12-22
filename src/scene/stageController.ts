@@ -74,6 +74,8 @@ export function createStageController(
   };
   const poseParam = parseNum(searchParams.get('pose'), true);
   const introParam = parseNum(searchParams.get('intro'), false);
+  const yawOffsetRaw = Number.parseFloat(searchParams.get('yawOffset') ?? '0');
+  const yawOffsetRad = Number.isFinite(yawOffsetRaw) ? (yawOffsetRaw * Math.PI) / 180 : 0;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let renderer: THREE.WebGLRenderer;
@@ -317,7 +319,7 @@ export function createStageController(
     dustCloud.uniforms.uMouseVel.value.copy(pointer.vel);
 
     poseState.subjectPos = poseRig.subjectPos;
-    poseState.subjectRotY = poseRig.subjectRotY;
+    poseState.subjectRotY = poseRig.subjectRotY + yawOffsetRad;
     poseState.subjectScale = poseRig.subjectScale;
     poseState.variant = activeVariant;
 
@@ -398,7 +400,7 @@ export function createStageController(
         poseRig.snap(resolvedPreset, loadedVariant);
 
         poseState.subjectPos = poseRig.subjectPos;
-        poseState.subjectRotY = poseRig.subjectRotY;
+        poseState.subjectRotY = poseRig.subjectRotY + yawOffsetRad;
         poseState.subjectScale = poseRig.subjectScale;
         poseState.variant = loadedVariant;
         loaded.update(clock.getElapsedTime(), 0, poseState, 0, 0, reducedMotion);

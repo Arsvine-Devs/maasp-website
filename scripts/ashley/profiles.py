@@ -203,7 +203,47 @@ KEEP_BONES_EMBER: dict[int, str] = {
     258: "spring_hair_side_r4",
     268: "spring_hair_side_r5",
     269: "spring_hair_side_r6",
+    # 12 representative 2-segment skirt chains (24 joints) for dynamic draping around thighs
+    213: "spring_skirt_fl1",
+    214: "spring_skirt_fl2",
+    215: "spring_skirt_flo1",
+    216: "spring_skirt_flo2",
+    205: "spring_skirt_sl1",
+    206: "spring_skirt_sl2",
+    198: "spring_skirt_bl1",
+    199: "spring_skirt_bl2",
+    228: "spring_skirt_blo1",
+    229: "spring_skirt_blo2",
+    208: "spring_skirt_bc1",
+    209: "spring_skirt_bc2",
+    247: "spring_skirt_br1",
+    248: "spring_skirt_br2",
+    233: "spring_skirt_srb1",
+    234: "spring_skirt_srb2",
+    241: "spring_skirt_sro1",
+    242: "spring_skirt_sro2",
+    226: "spring_skirt_srf1",
+    227: "spring_skirt_srf2",
+    219: "spring_skirt_fro1",
+    220: "spring_skirt_fro2",
+    203: "spring_skirt_fr1",
+    204: "spring_skirt_fr2",
 }
+
+_EMBER_SKIRT_CHAINS: tuple[tuple[int, int], ...] = (
+    (213, 214),
+    (215, 216),
+    (205, 206),
+    (198, 199),
+    (228, 229),
+    (208, 209),
+    (247, 248),
+    (233, 234),
+    (241, 242),
+    (226, 227),
+    (219, 220),
+    (203, 204),
+)
 
 SKIP_MATERIALS_EMBER = {11, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 36}
 # M0 (body skin) has zero facial morph hits; keep it on AshleyBody to avoid morph bloat.
@@ -378,7 +418,13 @@ def _attach_ember_sword(
     return "sword=True"
 
 
-def build_glb(ashley_dir: Path, out_glb: Path, vrma_path: Path | None) -> None:
+def build_glb(
+    ashley_dir: Path,
+    out_glb: Path,
+    vrma_path: Path | None,
+    *,
+    vrma_clips: list[tuple[str, Path]] | None = None,
+) -> None:
     pmx = parse_pmx(ashley_dir / "ashley.pmx")
     skip_mats = set(SKIP_MATERIALS)
     if should_skip_coat_buttons(pmx):
@@ -387,6 +433,7 @@ def build_glb(ashley_dir: Path, out_glb: Path, vrma_path: Path | None) -> None:
         pmx,
         out_glb,
         vrma_path,
+        vrma_clips=vrma_clips,
         keep_bones=KEEP_BONES,
         face_materials=FACE_MATERIALS,
         skip_mats=skip_mats,
@@ -401,12 +448,59 @@ def build_glb(ashley_dir: Path, out_glb: Path, vrma_path: Path | None) -> None:
     )
 
 
-def build_glb_ember(ashley_dir: Path, out_glb: Path, vrma_path: Path | None) -> None:
+def _make_ember_skirt_remapper(pmx: dict[str, Any]):
+    import math
+
+    bones = pmx["bones"]
+    # Compute hip center in PMX glTF-scaled coordinates (before normalization).
+    hips_pos = bones[3]["pos"]
+    hx, hz = hips_pos[0] * SCALE, -hips_pos[2] * SCALE
+
+    chain_anchors: list[tuple[float, int, int]] = []
+    for upper_id, lower_id in _EMBER_SKIRT_CHAINS:
+        bp = bones[upper_id]["pos"]
+        az = math.atan2(bp[0] * SCALE - hx, -bp[2] * SCALE - hz)
+        chain_anchors.append((az, upper_id, lower_id))
+
+    # Measure normalized y threshold using raw model bounds
+    ys = pmx["positions"][:, 1] * SCALE
+    min_y, max_y = float(ys.min()), float(ys.max())
+    norm_s = 1.86 / max(max_y - min_y, 1e-4)
+
+    remapped_count = 0
+
+    def remap_fn(_bi: int, bone: dict[str, Any]) -> int | None:
+        nonlocal remapped_count
+        name = bone["name"]
+        if "裙" not in name:
+            return None
+        bp = bone["pos"]
+        az = math.atan2(bp[0] * SCALE - hx, -bp[2] * SCALE - hz)
+        norm_y = (bp[1] * SCALE - min_y) * norm_s
+        best = min(
+            chain_anchors,
+            key=lambda item: abs(math.atan2(math.sin(az - item[0]), math.cos(az - item[0]))),
+        )
+        remapped_count += 1
+        return best[1] if norm_y >= 1.06 else best[2]
+
+    return remap_fn, lambda: remapped_count
+
+
+def build_glb_ember(
+    ashley_dir: Path,
+    out_glb: Path,
+    vrma_path: Path | None,
+    *,
+    vrma_clips: list[tuple[str, Path]] | None = None,
+) -> None:
     pmx = parse_pmx(ashley_dir / "厄什莉.pmx")
+    skirt_remap_fn, get_remapped_count = _make_ember_skirt_remapper(pmx)
     assemble_character_glb(
         pmx,
         out_glb,
         vrma_path,
+        vrma_clips=vrma_clips,
         keep_bones=KEEP_BONES_EMBER,
         face_materials=FACE_MATERIALS_EMBER,
         skip_mats=SKIP_MATERIALS_EMBER,
@@ -424,7 +518,9 @@ def build_glb_ember(ashley_dir: Path, out_glb: Path, vrma_path: Path | None) -> 
         left_upper_arm_idx=59,
         left_lower_arm_idx=64,
         extra_meta="form=ember",
+        custom_remap_fn=skirt_remap_fn,
         attach_fn=lambda gb, meshes, nodes, joints, kids: _attach_ember_sword(
             ashley_dir, gb, meshes, nodes, joints, kids
         ),
     )
+    print(f"[skirt] remapped {get_remapped_count()} unkept Ember skirt bones onto 12 chains")

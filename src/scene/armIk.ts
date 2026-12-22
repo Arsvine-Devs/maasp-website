@@ -19,7 +19,7 @@ export interface SolvedArmPose {
 
 export interface SwordMount {
   readonly pivot: THREE.Group;
-  attachToHand: (handBone: THREE.Bone, side: 'left' | 'right') => void;
+  attachToHand: (handBone: THREE.Bone, side: 'left' | 'right', gripEuler?: Vec3) => void;
 }
 
 // Measured hand basis constants from ashley_raw.glb & ashley_ember_raw.glb.
@@ -78,6 +78,32 @@ const SWORD_IN_LEFT_HAND_Q = new THREE.Quaternion().setFromRotationMatrix(
   ),
 );
 
+const _gripEuler = new THREE.Euler();
+const _gripQ = new THREE.Quaternion();
+
+function clampNum(v: number, lo: number, hi: number): number {
+  return Math.min(Math.max(v, lo), hi);
+}
+
+function applySwordGrip(
+  side: 'left' | 'right',
+  gripEuler: Vec3 | undefined,
+  outQ: THREE.Quaternion,
+): THREE.Quaternion {
+  outQ.copy(side === 'left' ? SWORD_IN_LEFT_HAND_Q : SWORD_IN_RIGHT_HAND_Q);
+  if (gripEuler) {
+    _gripEuler.set(
+      clampNum(gripEuler[0], -Math.PI, Math.PI),
+      clampNum(gripEuler[1], -Math.PI, Math.PI),
+      clampNum(gripEuler[2], -Math.PI, Math.PI),
+      'XYZ',
+    );
+    _gripQ.setFromEuler(_gripEuler);
+    outQ.multiply(_gripQ);
+  }
+  return outQ;
+}
+
 export function createSwordMount(rawSword: THREE.Object3D): SwordMount | null {
   if (!rawSword.parent) return null;
 
@@ -94,15 +120,10 @@ export function createSwordMount(rawSword: THREE.Object3D): SwordMount | null {
 
   return {
     pivot,
-    attachToHand(handBone, side) {
-      handBone.add(pivot);
-      if (side === 'left') {
-        pivot.position.copy(LEFT_SWORD_GRIP_POS);
-        pivot.quaternion.copy(SWORD_IN_LEFT_HAND_Q);
-      } else {
-        pivot.position.copy(SWORD_GRIP_POS);
-        pivot.quaternion.copy(SWORD_IN_RIGHT_HAND_Q);
-      }
+    attachToHand(handBone, side, gripEuler) {
+      if (pivot.parent !== handBone) handBone.add(pivot);
+      pivot.position.copy(side === 'left' ? LEFT_SWORD_GRIP_POS : SWORD_GRIP_POS);
+      applySwordGrip(side, gripEuler, pivot.quaternion);
     },
   };
 }
@@ -125,6 +146,9 @@ const _eTarget = new THREE.Vector3();
 const _curDir = new THREE.Vector3();
 const _dstDir = new THREE.Vector3();
 
+const _srcFwdDyn = new THREE.Vector3();
+const _srcUpDyn = new THREE.Vector3();
+const _gripMatQ = new THREE.Quaternion();
 const _srcUpOrth = new THREE.Vector3();
 const _srcSide = new THREE.Vector3();
 const _dstFwd = new THREE.Vector3();
@@ -135,7 +159,20 @@ const _mSrc = new THREE.Matrix4();
 const _mSrcT = new THREE.Matrix4();
 const _mDst = new THREE.Matrix4();
 const _mHand = new THREE.Matrix4();
+const _qDesiredHand = new THREE.Quaternion();
+const _forearmAxis = new THREE.Vector3();
+const _twistProj = new THREE.Vector3();
+const _qTwist = new THREE.Quaternion();
+const _qSwing = new THREE.Quaternion();
+const _qForearmTwist = new THREE.Quaternion();
+const _qResidualTwist = new THREE.Quaternion();
+const _qSwingClamped = new THREE.Quaternion();
+const _swingAxis = new THREE.Vector3();
 const _curlQ = new THREE.Quaternion();
+
+const MAX_FOREARM_TWIST_RAD = 1.48; // ~85 deg pronation/supination on radius/ulna
+const MAX_WRIST_SWING_RAD = 0.92; // ~53 deg flexion/ulnar-radial deviation
+const MAX_WRIST_RESIDUAL_TWIST_RAD = 0.28; // ~16 deg residual wrist twist
 
 function computeModelToParentQ(parent: THREE.Object3D, out: THREE.Quaternion): THREE.Quaternion {
   parent.getWorldQuaternion(_parentWorldQ);
@@ -160,13 +197,22 @@ export function solveTwoBoneArmIK(
   upperArm: THREE.Bone,
   lowerArm: THREE.Bone,
   hand: THREE.Bone,
+  upperRest: THREE.Quaternion,
+  lowerRest: THREE.Quaternion,
+  handRest: THREE.Quaternion,
   side: 'left' | 'right',
   target: ArmIkTarget,
   breathOffsetY = 0,
+  swordGripEuler?: Vec3,
 ): SolvedArmPose {
   const origUpper = upperArm.quaternion.clone();
   const origLower = lowerArm.quaternion.clone();
   const origHand = hand.quaternion.clone();
+
+  // Always solve from clean anatomical rest pose to prevent IdleLoop twist accumulation.
+  upperArm.quaternion.copy(upperRest);
+  lowerArm.quaternion.copy(lowerRest);
+  hand.quaternion.copy(handRest);
 
   root.updateMatrixWorld(true);
   _invRoot.copy(root.matrixWorld).invert();
@@ -191,7 +237,7 @@ export function solveTwoBoneArmIK(
   }
   _t.copy(_s).addScaledVector(_dir, d);
 
-  const cosA = Math.min(Math.max((l1 * l1 + d * d - l2 * l2) / Math.max(2 * l1 * d, 1e-6), -1), 1);
+  const cosA = clampNum((l1 * l1 + d * d - l2 * l2) / Math.max(2 * l1 * d, 1e-6), -1, 1);
   const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
 
   _poleVec.set(target.elbowPole[0], target.elbowPole[1], target.elbowPole[2]).sub(_s);
@@ -228,22 +274,18 @@ export function solveTwoBoneArmIK(
 
   lowerArm.updateMatrixWorld(true);
   if (hand.parent) {
-    const srcFwd =
-      target.aimMode === 'sword'
-        ? side === 'left'
-          ? LEFT_SWORD_LOCAL_BLADE_DIR
-          : SWORD_LOCAL_BLADE_DIR
-        : side === 'right'
-          ? RIGHT_FINGER_DIR
-          : LEFT_FINGER_DIR;
-    const srcUp =
-      target.aimMode === 'sword'
-        ? side === 'left'
-          ? LEFT_SWORD_LOCAL_EDGE_DIR
-          : SWORD_LOCAL_EDGE_DIR
-        : side === 'right'
-          ? RIGHT_PALM_NORMAL
-          : LEFT_PALM_NORMAL;
+    let srcFwd: THREE.Vector3;
+    let srcUp: THREE.Vector3;
+    if (target.aimMode === 'sword') {
+      applySwordGrip(side, swordGripEuler, _gripMatQ);
+      _srcFwdDyn.set(0, 1, 0).applyQuaternion(_gripMatQ).normalize();
+      _srcUpDyn.set(1, 0, 0).applyQuaternion(_gripMatQ).normalize();
+      srcFwd = _srcFwdDyn;
+      srcUp = _srcUpDyn;
+    } else {
+      srcFwd = side === 'right' ? RIGHT_FINGER_DIR : LEFT_FINGER_DIR;
+      srcUp = side === 'right' ? RIGHT_PALM_NORMAL : LEFT_PALM_NORMAL;
+    }
 
     orthonormalizeUp(srcFwd, srcUp, _srcUpOrth);
     _srcSide.crossVectors(srcFwd, _srcUpOrth).normalize();
@@ -263,7 +305,63 @@ export function solveTwoBoneArmIK(
 
     _mSrcT.copy(_mSrc).transpose();
     _mHand.multiplyMatrices(_mDst, _mSrcT);
-    hand.quaternion.setFromRotationMatrix(_mHand);
+    _qDesiredHand.setFromRotationMatrix(_mHand);
+
+    // Swing-twist decomposition around forearm bone axis: distribute 85% axial twist to lowerArm.
+    _forearmAxis.copy(hand.position);
+    if (_forearmAxis.lengthSq() > 1e-8) {
+      _forearmAxis.normalize();
+    } else {
+      _forearmAxis.set(side === 'left' ? 0.8 : -0.8, -0.6, 0).normalize();
+    }
+
+    const dot =
+      _qDesiredHand.x * _forearmAxis.x +
+      _qDesiredHand.y * _forearmAxis.y +
+      _qDesiredHand.z * _forearmAxis.z;
+    _twistProj.copy(_forearmAxis).multiplyScalar(dot);
+    _qTwist.set(_twistProj.x, _twistProj.y, _twistProj.z, _qDesiredHand.w);
+    if (_qTwist.lengthSq() > 1e-8) {
+      _qTwist.normalize();
+      if (_qTwist.w < 0) {
+        _qTwist.set(-_qTwist.x, -_qTwist.y, -_qTwist.z, -_qTwist.w);
+      }
+    } else {
+      _qTwist.identity();
+    }
+
+    // Factor qDesired = qTwist * qSwing so rotating lowerArm preserves exact wrist position.
+    _qSwing.copy(_qTwist).invert().multiply(_qDesiredHand).normalize();
+    if (_qSwing.w < 0) {
+      _qSwing.set(-_qSwing.x, -_qSwing.y, -_qSwing.z, -_qSwing.w);
+    }
+
+    const twistSin =
+      _qTwist.x * _forearmAxis.x + _qTwist.y * _forearmAxis.y + _qTwist.z * _forearmAxis.z;
+    const rawTwist = 2 * Math.atan2(twistSin, _qTwist.w);
+    const clampedTwist = clampNum(rawTwist, -MAX_FOREARM_TWIST_RAD, MAX_FOREARM_TWIST_RAD);
+    const forearmTwist = clampedTwist * 0.85;
+    const residualTwist = clampNum(
+      clampedTwist - forearmTwist,
+      -MAX_WRIST_RESIDUAL_TWIST_RAD,
+      MAX_WRIST_RESIDUAL_TWIST_RAD,
+    );
+
+    _qForearmTwist.setFromAxisAngle(_forearmAxis, forearmTwist);
+    _qResidualTwist.setFromAxisAngle(_forearmAxis, residualTwist);
+
+    const swingW = clampNum(_qSwing.w, -1, 1);
+    const swingAngle = 2 * Math.acos(swingW);
+    if (swingAngle > MAX_WRIST_SWING_RAD && swingAngle > 1e-5) {
+      const s = Math.sin(swingAngle * 0.5);
+      _swingAxis.set(_qSwing.x / s, _qSwing.y / s, _qSwing.z / s).normalize();
+      _qSwingClamped.setFromAxisAngle(_swingAxis, MAX_WRIST_SWING_RAD);
+    } else {
+      _qSwingClamped.copy(_qSwing);
+    }
+
+    lowerArm.quaternion.multiply(_qForearmTwist);
+    hand.quaternion.copy(_qResidualTwist).multiply(_qSwingClamped);
   }
 
   const upperQ = upperArm.quaternion.clone();
@@ -282,8 +380,11 @@ export function applyAnatomicalFingerCurl(
   fingers: readonly FingerEntry[],
   leftCurl: number,
   rightCurl: number,
+  applyLeft = true,
+  applyRight = true,
 ): void {
   for (const f of fingers) {
+    if (f.isLeft ? !applyLeft : !applyRight) continue;
     const curl = f.isLeft ? leftCurl : rightCurl;
     const axis = f.isLeft ? LEFT_ACROSS_DIR : RIGHT_ACROSS_DIR;
     const sign = f.isLeft ? -1 : 1;

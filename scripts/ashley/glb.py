@@ -66,6 +66,7 @@ def assemble_character_glb(
     out_glb: Path,
     vrma_path: Path | None,
     *,
+    vrma_clips: list[tuple[str, Path]] | None = None,
     keep_bones: dict[int, str],
     face_materials: set[int],
     skip_mats: set[int],
@@ -78,6 +79,7 @@ def assemble_character_glb(
     left_upper_arm_idx: int,
     left_lower_arm_idx: int,
     extra_meta: str = "",
+    custom_remap_fn: Callable[[int, dict[str, Any]], int | None] | None = None,
     attach_fn: Callable[
         [GlbBuilder, list[dict[str, Any]], list[dict[str, Any]], dict[str, int], dict[int, list[int]]],
         str,
@@ -125,10 +127,17 @@ def assemble_character_glb(
 
     kept_sorted = sorted(keep_bones.keys())
     pmx_to_joint = {pmx_id: j for j, pmx_id in enumerate(kept_sorted)}
-    bone_remap = [
-        pmx_to_joint[bi] if bi in pmx_to_joint else pmx_to_joint[nearest_kept_ancestor(bi)]
-        for bi in range(len(bones))
-    ]
+
+    def remap_bone(bi: int) -> int:
+        if bi in pmx_to_joint:
+            return pmx_to_joint[bi]
+        if custom_remap_fn is not None:
+            mapped = custom_remap_fn(bi, bones[bi])
+            if mapped is not None and mapped in pmx_to_joint:
+                return pmx_to_joint[mapped]
+        return pmx_to_joint[nearest_kept_ancestor(bi)]
+
+    bone_remap = [remap_bone(bi) for bi in range(len(bones))]
     joint_world = [
         np.array(
             [bones[pid]["pos"][0] * SCALE, bones[pid]["pos"][1] * SCALE, -bones[pid]["pos"][2] * SCALE],
@@ -249,15 +258,25 @@ def assemble_character_glb(
     nodes.append({"name": root_name, "children": [0, face_node_idx, body_node_idx]})
 
     skins = [{"name": skin_name, "inverseBindMatrices": ibm_acc, "skeleton": 0, "joints": list(range(len(kept_sorted)))}]
-    animations = (
-        [
-            retarget_vrma_animation(
-                gb, vrma_path, bones, joint_name_to_node, joint_local_t, SCALE, left_upper_arm_idx, left_lower_arm_idx
-            )
-        ]
-        if vrma_path and vrma_path.exists()
-        else []
-    )
+    clips_to_embed: list[tuple[str, Path]] = []
+    if vrma_clips:
+        clips_to_embed.extend((name, p) for name, p in vrma_clips if p.exists())
+    elif vrma_path and vrma_path.exists():
+        clips_to_embed.append(("IdleLoop", vrma_path))
+    animations = [
+        retarget_vrma_animation(
+            gb,
+            clip_path,
+            bones,
+            joint_name_to_node,
+            joint_local_t,
+            SCALE,
+            left_upper_arm_idx,
+            left_lower_arm_idx,
+            clip_name=clip_name,
+        )
+        for clip_name, clip_path in clips_to_embed
+    ]
     morph_names = ",".join(name for name, _ in morph_specs)
-    meta_parts = [p for p in [extra_meta, f"joints={len(kept_sorted)}", f"morphs={len(morph_specs)} ({morph_names})", attach_meta] if p]
+    meta_parts = [p for p in [extra_meta, f"joints={len(kept_sorted)}", f"clips={len(animations)}", f"morphs={len(morph_specs)} ({morph_names})", attach_meta] if p]
     write_glb(out_glb, gb, nodes, meshes, skins, root_wrapper_idx, animations, scene_name, " | ".join(meta_parts))

@@ -1,4 +1,4 @@
-"""VRMA humanoid IdleLoop animation retargeter."""
+"""VRMA humanoid animation retargeter (supports multiple named clips + 30 finger bones)."""
 
 from __future__ import annotations
 
@@ -34,6 +34,102 @@ VRMA_TO_JOINT: dict[str, str] = {
     "rightUpperLeg": "rightThigh",
     "rightLowerLeg": "rightKnee",
     "rightFoot": "rightAnkle",
+    # Left fingers (15 bones)
+    "leftThumbMetacarpal": "leftThumb0",
+    "leftThumbProximal": "leftThumb1",
+    "leftThumbDistal": "leftThumb2",
+    "leftIndexProximal": "leftIndex1",
+    "leftIndexIntermediate": "leftIndex2",
+    "leftIndexDistal": "leftIndex3",
+    "leftMiddleProximal": "leftMiddle1",
+    "leftMiddleIntermediate": "leftMiddle2",
+    "leftMiddleDistal": "leftMiddle3",
+    "leftRingProximal": "leftRing1",
+    "leftRingIntermediate": "leftRing2",
+    "leftRingDistal": "leftRing3",
+    "leftLittleProximal": "leftPinky1",
+    "leftLittleIntermediate": "leftPinky2",
+    "leftLittleDistal": "leftPinky3",
+    # Right fingers (15 bones)
+    "rightThumbMetacarpal": "rightThumb0",
+    "rightThumbProximal": "rightThumb1",
+    "rightThumbDistal": "rightThumb2",
+    "rightIndexProximal": "rightIndex1",
+    "rightIndexIntermediate": "rightIndex2",
+    "rightIndexDistal": "rightIndex3",
+    "rightMiddleProximal": "rightMiddle1",
+    "rightMiddleIntermediate": "rightMiddle2",
+    "rightMiddleDistal": "rightMiddle3",
+    "rightRingProximal": "rightRing1",
+    "rightRingIntermediate": "rightRing2",
+    "rightRingDistal": "rightRing3",
+    "rightLittleProximal": "rightPinky1",
+    "rightLittleIntermediate": "rightPinky2",
+    "rightLittleDistal": "rightPinky3",
+}
+
+_LEFT_ARM_AND_FINGER_BONES = {
+    "leftUpperArm",
+    "leftLowerArm",
+    "leftHand",
+    "leftThumbMetacarpal",
+    "leftThumbProximal",
+    "leftThumbDistal",
+    "leftIndexProximal",
+    "leftIndexIntermediate",
+    "leftIndexDistal",
+    "leftMiddleProximal",
+    "leftMiddleIntermediate",
+    "leftMiddleDistal",
+    "leftRingProximal",
+    "leftRingIntermediate",
+    "leftRingDistal",
+    "leftLittleProximal",
+    "leftLittleIntermediate",
+    "leftLittleDistal",
+}
+
+_RIGHT_ARM_AND_FINGER_BONES = {
+    name.replace("left", "right", 1) for name in _LEFT_ARM_AND_FINGER_BONES
+}
+
+_PARENT_VRMA: dict[str, str] = {
+    "leftUpperArm": "leftShoulder",
+    "leftLowerArm": "leftUpperArm",
+    "leftHand": "leftLowerArm",
+    "leftThumbMetacarpal": "leftHand",
+    "leftThumbProximal": "leftThumbMetacarpal",
+    "leftThumbDistal": "leftThumbProximal",
+    "leftIndexProximal": "leftHand",
+    "leftIndexIntermediate": "leftIndexProximal",
+    "leftIndexDistal": "leftIndexIntermediate",
+    "leftMiddleProximal": "leftHand",
+    "leftMiddleIntermediate": "leftMiddleProximal",
+    "leftMiddleDistal": "leftMiddleIntermediate",
+    "leftRingProximal": "leftHand",
+    "leftRingIntermediate": "leftRingProximal",
+    "leftRingDistal": "leftRingIntermediate",
+    "leftLittleProximal": "leftHand",
+    "leftLittleIntermediate": "leftLittleProximal",
+    "leftLittleDistal": "leftLittleIntermediate",
+    "rightUpperArm": "rightShoulder",
+    "rightLowerArm": "rightUpperArm",
+    "rightHand": "rightLowerArm",
+    "rightThumbMetacarpal": "rightHand",
+    "rightThumbProximal": "rightThumbMetacarpal",
+    "rightThumbDistal": "rightThumbProximal",
+    "rightIndexProximal": "rightHand",
+    "rightIndexIntermediate": "rightIndexProximal",
+    "rightIndexDistal": "rightIndexIntermediate",
+    "rightMiddleProximal": "rightHand",
+    "rightMiddleIntermediate": "rightMiddleProximal",
+    "rightMiddleDistal": "rightMiddleIntermediate",
+    "rightRingProximal": "rightHand",
+    "rightRingIntermediate": "rightRingProximal",
+    "rightRingDistal": "rightRingIntermediate",
+    "rightLittleProximal": "rightHand",
+    "rightLittleIntermediate": "rightLittleProximal",
+    "rightLittleDistal": "rightLittleIntermediate",
 }
 
 
@@ -46,8 +142,11 @@ def retarget_vrma_animation(
     scale: float,
     left_upper_arm_idx: int = 29,
     left_lower_arm_idx: int = 34,
+    clip_name: str = "IdleLoop",
 ) -> dict[str, Any]:
     raw = vrma_path.read_bytes()
+    if raw[:4] != b"glTF":
+        raise ValueError(f"Expected binary GLB/VRMA file: {vrma_path}")
     jlen = struct.unpack_from("<I", raw, 12)[0]
     g = json.loads(raw[20 : 20 + jlen])
     blob = raw[20 + jlen + 8 :]
@@ -64,27 +163,17 @@ def retarget_vrma_animation(
     p_sh = bones[left_upper_arm_idx]["pos"]
     p_el = bones[left_lower_arm_idx]["pos"]
     alpha = math.atan2((p_el[1] - p_sh[1]) * scale, (p_el[0] - p_sh[0]) * scale)
-    print(f"[vrma] measured Ashley left arm A-pose angle alpha={math.degrees(alpha):.2f} deg")
 
     c_left = quat_from_z(alpha)
     c_right = quat_from_z(-alpha)
     c_id = np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float64)
 
     def bind_offset(vrma_bone: str) -> np.ndarray:
-        if vrma_bone in ("leftUpperArm", "leftLowerArm", "leftHand"):
+        if vrma_bone in _LEFT_ARM_AND_FINGER_BONES:
             return c_left
-        if vrma_bone in ("rightUpperArm", "rightLowerArm", "rightHand"):
+        if vrma_bone in _RIGHT_ARM_AND_FINGER_BONES:
             return c_right
         return c_id
-
-    parent_vrma: dict[str, str] = {
-        "leftUpperArm": "leftShoulder",
-        "leftLowerArm": "leftUpperArm",
-        "leftHand": "leftLowerArm",
-        "rightUpperArm": "rightShoulder",
-        "rightLowerArm": "rightUpperArm",
-        "rightHand": "rightLowerArm",
-    }
 
     hb = g["extensions"]["VRMC_vrm_animation"]["humanoid"]["humanBones"]
     node_to_hb = {v["node"]: k for k, v in hb.items()}
@@ -116,15 +205,25 @@ def retarget_vrma_animation(
 
         if path_kind == "rotation":
             c_b_conj = quat_conj(bind_offset(vrma_name))
-            c_p = bind_offset(parent_vrma.get(vrma_name, ""))
+            c_p = bind_offset(_PARENT_VRMA.get(vrma_name, ""))
             out_q = np.zeros_like(vals, dtype=np.float32)
             for k in range(vals.shape[0]):
                 out_q[k] = quat_norm(quat_mul(quat_mul(c_p, vals[k]), c_b_conj)).astype(np.float32)
             out_acc = gb.add_accessor(out_q, 5126, "VEC4")
         elif path_kind == "translation" and vrma_name == "hips":
-            # Keep hips grounded with subtle natural sway (±1.5cm) relative to frame 0.
-            delta = (vals - vals[0]) * 0.01
-            out_acc = gb.add_accessor((joint_local_t[joint_name][None, :] + delta).astype(np.float32), 5126, "VEC3")
+            # Keep hips grounded with subtle natural sway across both cm- and meter-scaled clips.
+            raw_delta = vals - vals[0]
+            max_abs = float(np.max(np.abs(raw_delta))) if raw_delta.size else 0.0
+            gain = 0.01 if max_abs > 0.5 else 0.35
+            delta = raw_delta * gain
+            delta[:, 0] = np.clip(delta[:, 0], -0.035, 0.035)
+            delta[:, 1] = np.clip(delta[:, 1], -0.025, 0.025)
+            delta[:, 2] = np.clip(delta[:, 2], -0.035, 0.035)
+            out_acc = gb.add_accessor(
+                (joint_local_t[joint_name][None, :] + delta).astype(np.float32),
+                5126,
+                "VEC3",
+            )
         else:
             continue
 
@@ -138,5 +237,8 @@ def retarget_vrma_animation(
         )
         channels_out.append({"sampler": s_idx, "target": {"node": node_idx, "path": path_kind}})
 
-    print(f"[vrma] embedded IdleLoop with {len(channels_out)} channels")
-    return {"name": "IdleLoop", "samplers": samplers_out, "channels": channels_out}
+    print(
+        f"[vrma] embedded {clip_name} ({vrma_path.name}) "
+        f"alpha={math.degrees(alpha):.2f}deg channels={len(channels_out)}"
+    )
+    return {"name": clip_name, "samplers": samplers_out, "channels": channels_out}

@@ -94,7 +94,7 @@ export function createStagePoseState(
       setVec3(state.portCamPos, variant.portraitCameraPos ?? preset.portraitCameraPos);
       setVec3(state.portCamTarget, variant.portraitCameraTarget ?? preset.portraitCameraTarget);
       state.fov = variant.fov ?? preset.fov;
-      setVec3(state.subjectPos, preset.subjectPos);
+      setVec3(state.subjectPos, variant.subjectPos ?? preset.subjectPos);
       state.subjectRotY = variant.subjectRotY ?? preset.subjectRotY;
       state.subjectScale = preset.subjectScale;
       setVec3(state.keyPos, preset.keyPos);
@@ -135,7 +135,7 @@ export function createStagePoseState(
       dampVec3(state.portCamPos, variant.portraitCameraPos ?? preset.portraitCameraPos, d);
       dampVec3(state.portCamTarget, variant.portraitCameraTarget ?? preset.portraitCameraTarget, d);
       state.fov = lerpScalar(state.fov, variant.fov ?? preset.fov, d);
-      dampVec3(state.subjectPos, preset.subjectPos, d);
+      dampVec3(state.subjectPos, variant.subjectPos ?? preset.subjectPos, d);
       state.subjectRotY = lerpScalar(
         state.subjectRotY,
         variant.subjectRotY ?? preset.subjectRotY,

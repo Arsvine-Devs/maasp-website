@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import type { LilToonMaterial } from '@mochiya/three-liltoon';
-import { VRMSpringBoneJoint, VRMSpringBoneManager } from '@pixiv/three-vrm-springbone';
+import {
+  VRMSpringBoneCollider,
+  VRMSpringBoneColliderGroup,
+  VRMSpringBoneColliderShapeCapsule,
+  VRMSpringBoneColliderShapeSphere,
+  VRMSpringBoneJoint,
+  VRMSpringBoneManager,
+} from '@pixiv/three-vrm-springbone';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -42,13 +49,127 @@ export interface SubjectRig {
 
 const FINGER_RE = /^(left|right)(Index|Middle|Pinky|Ring|Thumb)(\d)$/;
 
-function setupSpringBones(root: THREE.Object3D): {
+function makeCapsuleCollider(
+  bone: THREE.Bone | undefined,
+  child: THREE.Bone | undefined,
+  radius: number,
+  fallbackTail: THREE.Vector3,
+  offset?: THREE.Vector3,
+): VRMSpringBoneCollider | null {
+  if (!bone) return null;
+  const tail = child ? child.position.clone() : fallbackTail.clone();
+  const shape = new VRMSpringBoneColliderShapeCapsule({
+    radius,
+    offset: offset ? offset.clone() : new THREE.Vector3(0, 0, 0),
+    tail,
+  });
+  const col = new VRMSpringBoneCollider(shape);
+  bone.add(col);
+  return col;
+}
+
+function makeSphereCollider(
+  bone: THREE.Bone | undefined,
+  radius: number,
+  offset: THREE.Vector3,
+): VRMSpringBoneCollider | null {
+  if (!bone) return null;
+  const shape = new VRMSpringBoneColliderShapeSphere({ radius, offset: offset.clone() });
+  const col = new VRMSpringBoneCollider(shape);
+  bone.add(col);
+  return col;
+}
+
+function setupSpringBones(
+  root: THREE.Object3D,
+  boneMap: Map<BoneKey, { bone: THREE.Bone; rest: THREE.Quaternion }>,
+  normScale: number,
+): {
   manager: VRMSpringBoneManager;
-  joints: VRMSpringBoneJoint[];
+  hairJoints: VRMSpringBoneJoint[];
+  skirtJoints: VRMSpringBoneJoint[];
 } {
   const manager = new VRMSpringBoneManager();
-  const joints: VRMSpringBoneJoint[] = [];
+  const hairJoints: VRMSpringBoneJoint[] = [];
+  const skirtJoints: VRMSpringBoneJoint[] = [];
   const springNodes: THREE.Object3D[] = [];
+  const invS = 1 / Math.max(normScale, 0.001);
+
+  const upperColliders: VRMSpringBoneCollider[] = [];
+  const headCol = makeSphereCollider(
+    boneMap.get('head')?.bone,
+    0.105 * invS,
+    new THREE.Vector3(0, 0.06 * invS, 0.01 * invS),
+  );
+  const chestCol = makeCapsuleCollider(
+    boneMap.get('chest')?.bone,
+    boneMap.get('neck')?.bone,
+    0.125 * invS,
+    new THREE.Vector3(0, 0.16 * invS, 0),
+    new THREE.Vector3(0, 0.02 * invS, 0.01 * invS),
+  );
+  const spineCol = makeSphereCollider(
+    boneMap.get('spine')?.bone,
+    0.105 * invS,
+    new THREE.Vector3(0, 0.04 * invS, 0),
+  );
+  const lArmCol = makeCapsuleCollider(
+    boneMap.get('leftUpperArm')?.bone,
+    boneMap.get('leftLowerArm')?.bone,
+    0.055 * invS,
+    new THREE.Vector3(0.16 * invS, -0.12 * invS, 0),
+  );
+  const rArmCol = makeCapsuleCollider(
+    boneMap.get('rightUpperArm')?.bone,
+    boneMap.get('rightLowerArm')?.bone,
+    0.055 * invS,
+    new THREE.Vector3(-0.16 * invS, -0.12 * invS, 0),
+  );
+  for (const c of [headCol, chestCol, spineCol, lArmCol, rArmCol]) {
+    if (c) upperColliders.push(c);
+  }
+  const upperGroup: VRMSpringBoneColliderGroup = {
+    name: 'upperBody',
+    colliders: upperColliders,
+  };
+
+  const lowerColliders: VRMSpringBoneCollider[] = [];
+  const hipsCol = makeSphereCollider(
+    boneMap.get('hips')?.bone,
+    0.115 * invS,
+    new THREE.Vector3(0, -0.02 * invS, 0),
+  );
+  const lThighCol = makeCapsuleCollider(
+    boneMap.get('leftThigh')?.bone,
+    boneMap.get('leftKnee')?.bone,
+    0.095 * invS,
+    new THREE.Vector3(0, -0.44 * invS, 0),
+  );
+  const rThighCol = makeCapsuleCollider(
+    boneMap.get('rightThigh')?.bone,
+    boneMap.get('rightKnee')?.bone,
+    0.095 * invS,
+    new THREE.Vector3(0, -0.44 * invS, 0),
+  );
+  const lKneeCol = makeCapsuleCollider(
+    boneMap.get('leftKnee')?.bone,
+    boneMap.get('leftAnkle')?.bone,
+    0.072 * invS,
+    new THREE.Vector3(0, -0.46 * invS, 0),
+  );
+  const rKneeCol = makeCapsuleCollider(
+    boneMap.get('rightKnee')?.bone,
+    boneMap.get('rightAnkle')?.bone,
+    0.072 * invS,
+    new THREE.Vector3(0, -0.46 * invS, 0),
+  );
+  for (const c of [hipsCol, lThighCol, rThighCol, lKneeCol, rKneeCol]) {
+    if (c) lowerColliders.push(c);
+  }
+  const lowerGroup: VRMSpringBoneColliderGroup = {
+    name: 'lowerBody',
+    colliders: lowerColliders,
+  };
 
   root.traverse((obj) => {
     if (obj.name.startsWith('spring_')) springNodes.push(obj);
@@ -60,26 +181,33 @@ function setupSpringBones(root: THREE.Object3D): {
       // VRMSpringBoneJoint requires a tail Object3D to compute rest direction and length.
       const tail = new THREE.Object3D();
       tail.name = `${node.name}_tail`;
-      tail.position.set(0, -0.09, 0);
+      tail.position.set(0, -0.09 * invS, 0);
       node.add(tail);
       child = tail;
     }
 
+    const isSkirt = node.name.startsWith('spring_skirt_');
     const isRibbon = node.name.includes('ribbon') || node.name.includes('bow');
     const isBang = node.name.includes('bang') || node.name.includes('top');
-    const joint = new VRMSpringBoneJoint(node, child, {
-      hitRadius: 0.015,
-      stiffness: isBang ? 0.95 : isRibbon ? 0.65 : 0.72,
-      dragForce: isRibbon ? 0.38 : 0.44,
-      gravityPower: isBang ? 0.14 : 0.25,
-      gravityDir: new THREE.Vector3(0, -1, 0),
-    });
+    const joint = new VRMSpringBoneJoint(
+      node,
+      child,
+      {
+        hitRadius: (isSkirt ? 0.028 : 0.015) * invS,
+        stiffness: isSkirt ? 0.58 : isBang ? 0.95 : isRibbon ? 0.65 : 0.72,
+        dragForce: isSkirt ? 0.36 : isRibbon ? 0.38 : 0.44,
+        gravityPower: isSkirt ? 0.42 : isBang ? 0.14 : 0.25,
+        gravityDir: new THREE.Vector3(0, -1, 0),
+      },
+      [isSkirt ? lowerGroup : upperGroup],
+    );
     manager.addJoint(joint);
-    joints.push(joint);
+    if (isSkirt) skirtJoints.push(joint);
+    else hairJoints.push(joint);
   }
 
   manager.setInitState();
-  return { manager, joints };
+  return { manager, hairJoints, skirtJoints };
 }
 
 function buildMinimalFallback(form: CharacterForm = 'normal'): SubjectRig {
@@ -165,7 +293,21 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
     const targetHeight = form === 'ember' ? 1.86 : 1.78;
     const normScale = targetHeight / Math.max(size.y, 0.001);
     model.scale.setScalar(normScale);
-    model.position.set(-center.x * normScale, -box.min.y * normScale, -center.z * normScale);
+    model.position.set(0, 0, 0);
+    model.updateMatrixWorld(true);
+
+    // Center XZ pivot directly on hips so Ember's hair/sword bounds never shift rotation axis.
+    const hipsNode = model.getObjectByName('hips');
+    let pivotX = center.x * normScale;
+    let pivotZ = center.z * normScale;
+    if (hipsNode) {
+      const hipsWorld = new THREE.Vector3();
+      hipsNode.getWorldPosition(hipsWorld);
+      pivotX = hipsWorld.x;
+      pivotZ = hipsWorld.z;
+    }
+    model.position.set(-pivotX, -box.min.y * normScale, -pivotZ);
+    model.updateMatrixWorld(true);
 
     const morphMeshes: MorphEntry[] = [];
     const oldMaterials = new Set<THREE.Material>();
@@ -224,20 +366,32 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
     for (const m of oldMaterials) m.dispose();
 
     const mixer = new THREE.AnimationMixer(model);
-    if (gltf.animations.length > 0) {
-      const action = mixer.clipAction(gltf.animations[0]);
-      action.timeScale = 0.92;
-      action.play();
-      mixer.update(0.4);
+    const actions = new Map<string, THREE.AnimationAction>();
+    for (const clip of gltf.animations) {
+      const action = mixer.clipAction(clip);
+      action.timeScale = 0.9;
+      actions.set(clip.name, action);
+    }
+    const defaultAction = actions.get('IdleLoop') ?? actions.values().next().value ?? null;
+    if (defaultAction) {
+      defaultAction.play();
+      mixer.update(0.35);
     }
 
-    const savedMixerQ = new Map<BoneKey, THREE.Quaternion>();
+    const savedMixerQ = new Map<THREE.Bone, THREE.Quaternion>();
     for (const key of MIXER_DRIVEN_KEYS) {
       const entry = boneMap.get(key);
-      if (entry) savedMixerQ.set(key, entry.bone.quaternion.clone());
+      if (entry) savedMixerQ.set(entry.bone, entry.bone.quaternion.clone());
+    }
+    for (const f of fingers) {
+      savedMixerQ.set(f.bone, f.bone.quaternion.clone());
     }
 
-    const { manager: springManager, joints: springJoints } = setupSpringBones(model);
+    const {
+      manager: springManager,
+      hairJoints: hairSpringJoints,
+      skirtJoints: skirtSpringJoints,
+    } = setupSpringBones(model, boneMap, normScale);
     const headBone = boneMap.get('head')?.bone ?? null;
     const rawSword = model.getObjectByName('emberSword') ?? null;
     const swordMount = rawSword ? createSwordMount(rawSword) : null;
@@ -250,10 +404,13 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
       model,
       form,
       mixer,
+      actions,
+      initialClipName: defaultAction ? defaultAction.getClip().name : null,
       boneMap,
       savedMixerQ,
       springManager,
-      springJoints,
+      hairSpringJoints,
+      skirtSpringJoints,
       swordMount,
       fingers,
       morphMeshes,

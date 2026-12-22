@@ -47,10 +47,18 @@ export interface ArmIkTarget {
 }
 
 export interface PoseVariant {
+  /** Named .vrma clip from GLB, or null for clean rest-based reference pose with zero IdleLoop fighting. */
+  readonly clip?: string | null;
+  readonly clipTimeScale?: number;
   readonly bones: BonePose;
   readonly leftArm?: ArmIkTarget;
   readonly rightArm?: ArmIkTarget;
   readonly swordHand?: 'left' | 'right';
+  /** Optional ergonomic local Euler adjustment (clamped ±0.5 rad) on sword pivot inside the hand. */
+  readonly swordGripEuler?: Vec3;
+  /** Optional character-local wind/gravity override for Ember skirt spring chains (e.g. kick sweep). */
+  readonly skirtWind?: Vec3;
+  readonly subjectPos?: Vec3;
   readonly subjectRotY?: number;
   readonly fov?: number;
   readonly cameraPos?: Vec3;
