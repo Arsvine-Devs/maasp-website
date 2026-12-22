@@ -5,6 +5,7 @@ import {
   computeGithubSharePercent,
   computeVisitorBucket,
   extractReleaseTagFromLocation,
+  formatPublishedDate,
   parseChecksumsText,
   selectTrafficRoute,
 } from '../worker/src/index.mjs';
@@ -145,4 +146,40 @@ test('buildManifest emits valid R2 and GitHub URLs matching release metadata con
   );
   assert.equal(gh.route, 'github');
   assert.equal(gh.canaryPercent, 75);
+});
+
+test('fine-grained build stamps parse dates, tags, checksums, and manifests cleanly', () => {
+  const stamp = '20261222.2355-a43c906';
+  const devStamp = 'dev-20261222.2355-a43c906';
+  assert.equal(formatPublishedDate(stamp, null), '2026-12-22');
+  assert.equal(formatPublishedDate(devStamp, null), '2026-12-22');
+  assert.equal(formatPublishedDate('20261222', null), '2026-12-22');
+  assert.equal(
+    extractReleaseTagFromLocation(
+      `https://github.com/ArsvineZhu/MaaSilverPalace/releases/tag/${stamp}`,
+    ),
+    stamp,
+  );
+  const sha = '9a211bea2728106a444425d2f353b4ed6d23834a344356b6ee672f5a6fb49ca0';
+  const onlineName = `MaaSilverPalace-win-x86_64-${stamp}-online.zip`;
+  assert.deepEqual(parseChecksumsText(`${sha}  ${onlineName}\n`), {
+    filename: onlineName,
+    sha256: sha,
+  });
+  const manifest = buildManifest(
+    {
+      tag: stamp,
+      version: stamp,
+      filename: onlineName,
+      size_bytes: 32063653,
+      sha256: sha,
+      published_at: formatPublishedDate(stamp, null),
+      channel: 'experimental',
+    },
+    'r2',
+    0,
+  );
+  assert.equal(manifest.version, stamp);
+  assert.equal(manifest.downloadUrl, `https://dl.arsvine.com/maasp/${onlineName}`);
+  assert.equal(manifest.publishedAt, '2026-12-22');
 });

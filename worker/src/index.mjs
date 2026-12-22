@@ -32,7 +32,7 @@ const ZIP_RE =
 const FILENAME_RE = /^MaaSilverPalace-win-x86_64-[A-Za-z0-9._-]+\.zip$/;
 const TAG_RE = /^[A-Za-z0-9._-]+$/;
 const SHA256_RE = /^[a-f0-9]{64}$/i;
-const DATE_TAG_RE = /^(\d{4})(\d{2})(\d{2})$/;
+const DATE_TAG_RE = /^(?:dev-)?(\d{4})(\d{2})(\d{2})(?:[.\-_T]\d{4,6})?(?:-[0-9a-f]{7,12})?$/i;
 
 export const CANARY_TIERS = Object.freeze([
   Object.freeze({ minRatio: 0.98, githubPercent: 100 }),
@@ -156,7 +156,7 @@ function utcMonthKey(date = new Date()) {
   return date.toISOString().slice(0, 7);
 }
 
-function formatPublishedDate(tag, lastModifiedHeader) {
+export function formatPublishedDate(tag, lastModifiedHeader) {
   const dateMatch = DATE_TAG_RE.exec(tag);
   if (dateMatch) {
     return `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`;
