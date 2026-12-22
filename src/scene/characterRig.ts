@@ -96,36 +96,25 @@ function setupSpringBones(
   const invS = 1 / Math.max(normScale, 0.001);
 
   const upperColliders: VRMSpringBoneCollider[] = [];
+  // Keep every hair collider strictly inside the rest-pose minimum clearance so hair/ribbons never pop outward.
   const headCol = makeSphereCollider(
     boneMap.get('head')?.bone,
-    0.105 * invS,
+    0.052 * invS,
     new THREE.Vector3(0, 0.06 * invS, 0.01 * invS),
   );
   const chestCol = makeCapsuleCollider(
     boneMap.get('chest')?.bone,
     boneMap.get('neck')?.bone,
-    0.125 * invS,
+    0.075 * invS,
     new THREE.Vector3(0, 0.16 * invS, 0),
     new THREE.Vector3(0, 0.02 * invS, 0.01 * invS),
   );
   const spineCol = makeSphereCollider(
     boneMap.get('spine')?.bone,
-    0.105 * invS,
+    0.068 * invS,
     new THREE.Vector3(0, 0.04 * invS, 0),
   );
-  const lArmCol = makeCapsuleCollider(
-    boneMap.get('leftUpperArm')?.bone,
-    boneMap.get('leftLowerArm')?.bone,
-    0.055 * invS,
-    new THREE.Vector3(0.16 * invS, -0.12 * invS, 0),
-  );
-  const rArmCol = makeCapsuleCollider(
-    boneMap.get('rightUpperArm')?.bone,
-    boneMap.get('rightLowerArm')?.bone,
-    0.055 * invS,
-    new THREE.Vector3(-0.16 * invS, -0.12 * invS, 0),
-  );
-  for (const c of [headCol, chestCol, spineCol, lArmCol, rArmCol]) {
+  for (const c of [headCol, chestCol, spineCol]) {
     if (c) upperColliders.push(c);
   }
   const upperGroup: VRMSpringBoneColliderGroup = {
@@ -136,31 +125,31 @@ function setupSpringBones(
   const lowerColliders: VRMSpringBoneCollider[] = [];
   const hipsCol = makeSphereCollider(
     boneMap.get('hips')?.bone,
-    0.115 * invS,
+    0.055 * invS,
     new THREE.Vector3(0, -0.02 * invS, 0),
   );
   const lThighCol = makeCapsuleCollider(
     boneMap.get('leftThigh')?.bone,
     boneMap.get('leftKnee')?.bone,
-    0.095 * invS,
+    0.062 * invS,
     new THREE.Vector3(0, -0.44 * invS, 0),
   );
   const rThighCol = makeCapsuleCollider(
     boneMap.get('rightThigh')?.bone,
     boneMap.get('rightKnee')?.bone,
-    0.095 * invS,
+    0.062 * invS,
     new THREE.Vector3(0, -0.44 * invS, 0),
   );
   const lKneeCol = makeCapsuleCollider(
     boneMap.get('leftKnee')?.bone,
     boneMap.get('leftAnkle')?.bone,
-    0.072 * invS,
+    0.048 * invS,
     new THREE.Vector3(0, -0.46 * invS, 0),
   );
   const rKneeCol = makeCapsuleCollider(
     boneMap.get('rightKnee')?.bone,
     boneMap.get('rightAnkle')?.bone,
-    0.072 * invS,
+    0.048 * invS,
     new THREE.Vector3(0, -0.46 * invS, 0),
   );
   for (const c of [hipsCol, lThighCol, rThighCol, lKneeCol, rKneeCol]) {
@@ -189,17 +178,24 @@ function setupSpringBones(
     const isSkirt = node.name.startsWith('spring_skirt_');
     const isRibbon = node.name.includes('ribbon') || node.name.includes('bow');
     const isBang = node.name.includes('bang') || node.name.includes('top');
+    const isEarring = node.name.includes('earring');
+    // Bangs, collar ribbons, and earrings rest tightly on the body surface and must not be repelled by torso colliders.
+    const colliderGroups = isSkirt
+      ? [lowerGroup]
+      : isRibbon || isBang || isEarring
+        ? []
+        : [upperGroup];
     const joint = new VRMSpringBoneJoint(
       node,
       child,
       {
-        hitRadius: (isSkirt ? 0.028 : 0.015) * invS,
-        stiffness: isSkirt ? 0.58 : isBang ? 0.95 : isRibbon ? 0.65 : 0.72,
-        dragForce: isSkirt ? 0.36 : isRibbon ? 0.38 : 0.44,
-        gravityPower: isSkirt ? 0.42 : isBang ? 0.14 : 0.25,
+        hitRadius: (isSkirt ? 0.018 : 0.01) * invS,
+        stiffness: isSkirt ? 0.58 : isBang || isRibbon || isEarring ? 0.96 : 0.8,
+        dragForce: isSkirt ? 0.36 : isRibbon || isBang ? 0.54 : 0.48,
+        gravityPower: isSkirt ? 0.42 : isBang || isRibbon ? 0.14 : 0.26,
         gravityDir: new THREE.Vector3(0, -1, 0),
       },
-      [isSkirt ? lowerGroup : upperGroup],
+      colliderGroups,
     );
     manager.addJoint(joint);
     if (isSkirt) skirtJoints.push(joint);
@@ -365,6 +361,14 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
 
     for (const m of oldMaterials) m.dispose();
 
+    // Capture spring-bone init state in clean rest bind pose BEFORE advancing AnimationMixer.
+    model.updateMatrixWorld(true);
+    const {
+      manager: springManager,
+      hairJoints: hairSpringJoints,
+      skirtJoints: skirtSpringJoints,
+    } = setupSpringBones(model, boneMap, normScale);
+
     const mixer = new THREE.AnimationMixer(model);
     const actions = new Map<string, THREE.AnimationAction>();
     for (const clip of gltf.animations) {
@@ -386,12 +390,6 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
     for (const f of fingers) {
       savedMixerQ.set(f.bone, f.bone.quaternion.clone());
     }
-
-    const {
-      manager: springManager,
-      hairJoints: hairSpringJoints,
-      skirtJoints: skirtSpringJoints,
-    } = setupSpringBones(model, boneMap, normScale);
     const headBone = boneMap.get('head')?.bone ?? null;
     const rawSword = model.getObjectByName('emberSword') ?? null;
     const swordMount = rawSword ? createSwordMount(rawSword) : null;

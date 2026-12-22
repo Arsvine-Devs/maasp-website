@@ -344,7 +344,7 @@ export function createRigUpdater(rt: RigRuntime) {
 
     if (isFirstPoseSnap) springManager.reset();
     if (!reducedMotion && delta > 0) {
-      windDir.set(Math.sin(elapsed * 0.85) * 0.16, -1.0, Math.cos(elapsed * 0.6) * 0.1).normalize();
+      windDir.set(Math.sin(elapsed * 0.7) * 0.04, -1.0, Math.cos(elapsed * 0.5) * 0.03).normalize();
       for (const j of hairSpringJoints) j.settings.gravityDir.copy(windDir);
 
       if (skirtSpringJoints.length > 0) {

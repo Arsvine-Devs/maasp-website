@@ -35,8 +35,9 @@ const LEFT_PALM_NORMAL = new THREE.Vector3()
   .crossVectors(LEFT_FINGER_DIR, LEFT_ACROSS_DIR)
   .normalize();
 
-const RIGHT_THUMB_AXIS = new THREE.Vector3(0.2, 0.9, 0.3).normalize();
-const LEFT_THUMB_AXIS = new THREE.Vector3(-0.2, 0.9, 0.3).normalize();
+// Measured inward-opposing thumb fold axes (+angle wraps thumb cleanly across palm/fingers).
+const RIGHT_THUMB_AXIS = new THREE.Vector3(0.926, -0.1131, 0.3601).normalize();
+const LEFT_THUMB_AXIS = new THREE.Vector3(0.926, 0.1131, -0.3601).normalize();
 
 // Rigid sword-in-fist mount basis inside rightHand local space.
 const SWORD_GRIP_POS = new THREE.Vector3(-0.057, -0.06, 0.005);
@@ -390,12 +391,9 @@ export function applyAnatomicalFingerCurl(
     const sign = f.isLeft ? -1 : 1;
 
     if (f.isThumb) {
-      if (f.jointIndex === 0) {
-        const thumbAxis = f.isLeft ? LEFT_THUMB_AXIS : RIGHT_THUMB_AXIS;
-        _curlQ.setFromAxisAngle(thumbAxis, -sign * curl * 0.55);
-      } else {
-        _curlQ.setFromAxisAngle(axis, sign * curl * 0.55);
-      }
+      const thumbAxis = f.isLeft ? LEFT_THUMB_AXIS : RIGHT_THUMB_AXIS;
+      const mult = f.jointIndex === 0 ? 0.58 : f.jointIndex === 1 ? 0.42 : 0.36;
+      _curlQ.setFromAxisAngle(thumbAxis, curl * mult);
     } else {
       const mult = f.jointIndex === 1 ? 0.85 : f.jointIndex === 2 ? 1.15 : 0.85;
       _curlQ.setFromAxisAngle(axis, sign * curl * mult);
