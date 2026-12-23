@@ -151,9 +151,17 @@ test('buildManifest emits valid R2 and GitHub URLs matching release metadata con
 test('fine-grained build stamps parse dates, tags, checksums, and manifests cleanly', () => {
   const stamp = '20261222.2355-a43c906';
   const devStamp = 'dev-20261222.2355-a43c906';
+  const semverDevStamp = '0.1.0-dev.261223.01';
   assert.equal(formatPublishedDate(stamp, null), '2026-12-22');
   assert.equal(formatPublishedDate(devStamp, null), '2026-12-22');
+  assert.equal(formatPublishedDate(semverDevStamp, null), '2026-12-23');
   assert.equal(formatPublishedDate('20261222', null), '2026-12-22');
+  assert.equal(
+    extractReleaseTagFromLocation(
+      `https://github.com/ArsvineZhu/MaaSilverPalace/releases/tag/${semverDevStamp}`,
+    ),
+    semverDevStamp,
+  );
   assert.equal(
     extractReleaseTagFromLocation(
       `https://github.com/ArsvineZhu/MaaSilverPalace/releases/tag/${stamp}`,

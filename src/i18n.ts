@@ -77,11 +77,11 @@ export const copy: Record<Locale, SiteCopy> = {
     splitTopSteps: [
       { num: '01', text: '解压便携包至简短英文路径（如 D:\\MaaSilverPalace）' },
       { num: '02', text: '保持《白银之城》16:9 窗口化运行（推荐 720p / 1080p）' },
-      { num: '03', text: '以管理员身份启动 MaaSilverPalace.exe，点击开始任务' },
+      { num: '03', text: '以管理员身份启动 MaaSilverPalace.exe，首次运行自动补全组件后开始任务' },
     ],
-    splitBottomTitle: '默认零精力、\n零空闲行程、零付费触碰。',
+    splitBottomTitle: '默认零付费触碰，\n按需掌控精力与日程。',
     splitBottomGuards: [
-      '历练清体力默认关闭；红藤秘弈与咖啡工坊默认跳过领奖。',
+      '原生支持官服、B 服与国际服，提供日常一条龙、快捷领奖与战斗预设。',
       '物理隔离删除邮件、付费解锁行令、右上角 + 充值与补体弹窗。',
       '菜单与小游戏全程后台不抢鼠标；3D 战斗结束自动解除置顶。',
       '采用 AGPL-3.0 协议开源，欢迎查阅源码、反馈问题与参与共建。',
@@ -115,19 +115,19 @@ export const copy: Record<Locale, SiteCopy> = {
       {
         index: '04',
         title: '红藤秘弈',
-        tag: '默认跳过',
-        summary: '完整对局求解器，覆盖难度 I–VIII、多角色卡组与红藤之末。',
+        tag: '默认领奖',
+        summary: '高速求解与实时状态追踪，覆盖难度 I–VIII、多角色卡组与红藤之末。',
       },
       {
         index: '05',
         title: '咖啡工坊',
-        tag: '默认跳过',
+        tag: '默认领奖',
         summary: '零 OCR 高速模板匹配配料，完成营业后自动返回大世界。',
       },
       {
         index: '06',
         title: '历练清体力',
-        tag: '显式开启',
+        tag: '按需开启',
         summary: '覆盖 24 座精力副本；进战快照并切换简化模式与小地图方向，退出自动还原。',
       },
     ],
@@ -171,11 +171,14 @@ export const copy: Record<Locale, SiteCopy> = {
     splitTopSteps: [
       { num: '01', text: 'Unzip to a short path such as D:\\MaaSilverPalace' },
       { num: '02', text: 'Keep Silver Palace in a 16:9 window (720p / 1080p)' },
-      { num: '03', text: 'Run MaaSilverPalace.exe as Administrator and start' },
+      {
+        num: '03',
+        text: 'Run MaaSilverPalace.exe as Administrator; online build fetches runtime automatically',
+      },
     ],
-    splitBottomTitle: 'Zero stamina, zero Free Time,\nzero paid clicks by default.',
+    splitBottomTitle: 'Zero paid clicks,\nfull control over stamina & dailies.',
     splitBottomGuards: [
-      'Trials Combat ships unchecked; minigames default to Skip & Exit.',
+      'Supports Official CN, Bilibili CN, and Global with ready-to-run presets.',
       'Hard isolation from Delete Mail, paid pass unlocks, and top-up + icons.',
       'Background input for menus & minigames; clears TOPMOST after combat.',
       'Open source under AGPL-3.0; inspect the source, report issues, or contribute.',
@@ -209,13 +212,14 @@ export const copy: Record<Locale, SiteCopy> = {
       {
         index: '04',
         title: 'Scarlet Gambit',
-        tag: 'Skip default',
-        summary: 'Full solver across Difficulties I–VIII, 6 character decks, and Finale.',
+        tag: 'Claim default',
+        summary:
+          'Fast solver & live tracker across Difficulties I–VIII, 6 character decks, and Finale.',
       },
       {
         index: '05',
         title: 'Coffeehouse',
-        tag: 'Skip default',
+        tag: 'Claim default',
         summary: 'Zero-OCR template matching for fast serving with clean world return.',
       },
       {
