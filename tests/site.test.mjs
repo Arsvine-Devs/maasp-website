@@ -193,6 +193,24 @@ test('parseReleaseManifest accepts /maasp/files/<tag>/<file> R2 paths, GitHub fa
   assert.equal(resolveDownloadHref(r2), r2.downloadUrl);
   assert.equal(resolveDownloadHref(r2, { useGate: true }), `/_a/dl/maasp/${r2.filename}`);
 
+  const edgeone = parseReleaseManifest({
+    version: '0.2.0',
+    filename: 'MaaSilverPalace-win-x86_64-0.2.0-online.zip',
+    sizeBytes: 6120000,
+    sha256: 'd'.repeat(64),
+    downloadUrl:
+      'https://dl.arsvine.com/maasp/files/0.2.0/MaaSilverPalace-win-x86_64-0.2.0-online.zip',
+    checksumsUrl: 'https://dl.arsvine.com/maasp/SHA256SUMS.txt',
+    publishedAt: '2026-12-26',
+    channel: 'stable',
+    route: 'edgeone-r2',
+  });
+  assert.ok(edgeone);
+  assert.equal(edgeone.route, 'edgeone-r2');
+  assert.equal(edgeone.channel, 'stable');
+  assert.equal(resolveDownloadHref(edgeone), edgeone.downloadUrl);
+  assert.equal(resolveDownloadHref(edgeone, { useGate: true }), `/_a/dl/maasp/${edgeone.filename}`);
+
   const github = parseReleaseManifest({
     version: '0.1.0',
     filename: 'MaaSilverPalace-win-x86_64-0.1.0-online.zip',

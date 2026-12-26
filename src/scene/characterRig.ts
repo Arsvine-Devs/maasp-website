@@ -49,6 +49,22 @@ export interface SubjectRig {
 
 const FINGER_RE = /^(left|right)(Index|Middle|Pinky|Ring|Thumb)(\d)$/;
 
+// @pixiv/three-vrm-springbone@3.7.0 still declares Three.js r186's void updateWorldMatrix(a, b);
+// align with Three.js r188's 3-arg boolean contract without type assertions.
+class RigSpringBoneCollider extends VRMSpringBoneCollider {
+  override updateWorldMatrix(
+    updateParents = false,
+    updateChildren = false,
+    force = false,
+  ): boolean {
+    if (force) {
+      this.matrixWorldNeedsUpdate = true;
+    }
+    super.updateWorldMatrix(updateParents, updateChildren);
+    return true;
+  }
+}
+
 function makeCapsuleCollider(
   bone: THREE.Bone | undefined,
   child: THREE.Bone | undefined,
@@ -63,7 +79,7 @@ function makeCapsuleCollider(
     offset: offset ? offset.clone() : new THREE.Vector3(0, 0, 0),
     tail,
   });
-  const col = new VRMSpringBoneCollider(shape);
+  const col = new RigSpringBoneCollider(shape);
   bone.add(col);
   return col;
 }
@@ -75,7 +91,7 @@ function makeSphereCollider(
 ): VRMSpringBoneCollider | null {
   if (!bone) return null;
   const shape = new VRMSpringBoneColliderShapeSphere({ radius, offset: offset.clone() });
-  const col = new VRMSpringBoneCollider(shape);
+  const col = new RigSpringBoneCollider(shape);
   bone.add(col);
   return col;
 }
