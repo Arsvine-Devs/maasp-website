@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { site } from '../config/site.mjs';
 import { detectPlatform, formatBytes, shortSha } from '../src/lib/platform.ts';
-import { parseReleaseManifest } from '../src/lib/release.ts';
+import { parseReleaseManifest, resolveDownloadHref } from '../src/lib/release.ts';
 import { SCENE_DEFS, getSceneDef } from '../src/lib/scenes.ts';
 import { parseRigSelection } from '../src/scene/rigManifest.ts';
 
@@ -172,4 +172,67 @@ test('prerendered dist/index.html stays safe for non-Windows SSR and uses unifie
   );
   assert.equal(site.characterModelUrl, '/models/ashley.glb');
   assert.equal(site.characterModelCdnUrl, 'https://cdn.arsvine.com/media/maasp/ashley.glb');
+});
+
+test('parseReleaseManifest accepts /maasp/files/<tag>/<file> R2 paths, GitHub fallback, dual channels, and route field', () => {
+  const r2 = parseReleaseManifest({
+    version: '0.2.0-nightly.20261226.0001',
+    filename: 'MaaSilverPalace-win-x86_64-0.2.0-nightly.20261226.0001-online.zip',
+    sizeBytes: 6100000,
+    sha256: 'a'.repeat(64),
+    downloadUrl:
+      'https://dl.arsvine.com/maasp/files/0.2.0-nightly.20261226.0001/MaaSilverPalace-win-x86_64-0.2.0-nightly.20261226.0001-online.zip',
+    checksumsUrl: 'https://dl.arsvine.com/maasp/SHA256SUMS.txt',
+    publishedAt: '2026-12-26',
+    channel: 'nightly',
+    route: 'r2',
+  });
+  assert.ok(r2);
+  assert.equal(r2.route, 'r2');
+  assert.equal(r2.channel, 'nightly');
+  assert.equal(resolveDownloadHref(r2), r2.downloadUrl);
+  assert.equal(resolveDownloadHref(r2, { useGate: true }), `/_a/dl/maasp/${r2.filename}`);
+
+  const github = parseReleaseManifest({
+    version: '0.1.0',
+    filename: 'MaaSilverPalace-win-x86_64-0.1.0-online.zip',
+    sizeBytes: 6045759,
+    sha256: 'b'.repeat(64),
+    downloadUrl:
+      'https://github.com/ArsvineZhu/MaaSilverPalace/releases/download/0.1.0/MaaSilverPalace-win-x86_64-0.1.0-online.zip',
+    checksumsUrl:
+      'https://github.com/ArsvineZhu/MaaSilverPalace/releases/download/0.1.0/SHA256SUMS.txt',
+    publishedAt: '2026-12-25',
+    channel: 'stable',
+    route: 'github',
+  });
+  assert.ok(github);
+  assert.equal(github.route, 'github');
+  assert.equal(github.channel, 'stable');
+  assert.equal(resolveDownloadHref(github), github.downloadUrl);
+  assert.equal(resolveDownloadHref(github, { useGate: true }), `/_a/dl/maasp/${github.filename}`);
+
+  assert.equal(
+    parseReleaseManifest({
+      version: '0.1.0',
+      filename: 'MaaSilverPalace-win-x86_64-0.1.0-online.zip',
+      sizeBytes: 6045759,
+      sha256: 'c'.repeat(64),
+      downloadUrl: `${site.releaseBaseUrl}/files/0.1.0/MaaSilverPalace-win-x86_64-0.1.0-online.zip`,
+      checksumsUrl: `${site.releaseBaseUrl}/SHA256SUMS.txt`,
+      route: 'invalid-route',
+    }),
+    null,
+  );
+});
+
+test('pluginized site removes worker/ and renders /_a/theme.css and /_a/mark.svg surface in SSR HTML', () => {
+  assert.equal(existsSync(join(process.cwd(), 'worker')), false);
+  assert.equal(existsSync(join(process.cwd(), 'tests', 'worker.test.mjs')), false);
+  assert.equal(existsSync(join(process.cwd(), 'scripts', 'sync-r2-release.mjs')), false);
+  assert.equal(existsSync(join(process.cwd(), 'scripts', 'build-site.mjs')), false);
+  assert.equal(existsSync(join(process.cwd(), 'scripts', 'ashley', '__pycache__')), false);
+  const html = readFileSync(join(process.cwd(), 'dist', 'index.html'), 'utf8');
+  assert.ok(html.includes('href="/_a/theme.css"'));
+  assert.ok(html.includes('src="/_a/mark.svg"'));
 });

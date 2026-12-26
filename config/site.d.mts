@@ -1,3 +1,5 @@
+import type { ReleaseRoute } from '@arsvine/sdk/releases';
+
 export interface ReleaseMetadata {
   readonly version: string;
   readonly filename: string;
@@ -7,6 +9,8 @@ export interface ReleaseMetadata {
   readonly checksumsUrl: string;
   readonly publishedAt: string;
   readonly channel: string;
+  readonly route?: ReleaseRoute;
+  readonly canaryPercent?: number;
 }
 
 export declare const site: {

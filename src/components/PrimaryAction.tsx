@@ -2,6 +2,7 @@ import { ArrowRight, ArrowUpRight, Download } from 'lucide-react';
 import { site } from '../../config/site.mjs';
 import type { SiteCopy } from '../i18n';
 import type { ReleaseMetadata } from '../lib/release';
+import { resolveDownloadHref } from '../lib/release';
 
 export type PrimaryActionVariant = 'header' | 'hero' | 'finale';
 
@@ -13,10 +14,12 @@ interface PrimaryActionProps {
 }
 
 export function PrimaryAction({ variant, isWindows, release, t }: PrimaryActionProps) {
+  const downloadHref = resolveDownloadHref(release);
+
   if (variant === 'header') {
     return isWindows ? (
       <a
-        href={release.downloadUrl}
+        href={downloadHref}
         download={release.filename}
         className="pill pill-solid magnetic hide-xs"
       >
@@ -39,7 +42,7 @@ export function PrimaryAction({ variant, isWindows, release, t }: PrimaryActionP
   const isHero = variant === 'hero';
   return isWindows ? (
     <a
-      href={release.downloadUrl}
+      href={downloadHref}
       download={release.filename}
       className="hero-cta-pill magnetic"
       data-testid={isHero ? 'windows-download-btn' : undefined}

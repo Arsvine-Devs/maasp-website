@@ -1,6 +1,6 @@
 # MaaSilverPalace Website
 
-Static download portal for `maasp.arsvine.com`, deployed inside the Arsvine Web platform (`site.yaml`, `cdn.arsvine.com`, `@arsvine/site-config`). See [INDEX.md](INDEX.md) for the module ownership map.
+Static download portal for `maasp.arsvine.com`, plugged into Arsvine Platform (`site.yaml`, `cdn.arsvine.com`, `@arsvine/config`, `@arsvine/sdk`, `@arsvine/web-kit`). See [INDEX.md](INDEX.md) for the module ownership map.
 
 ## Module Boundaries
 

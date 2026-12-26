@@ -12,7 +12,7 @@
 | Scene markup (`HeroScene`, `ModulesScene`, `InterfaceScene`, `DownloadScene`)  | `src/components/SceneSections.tsx`                           |
 | Modular gradient-free stylesheets                                              | `src/styles/{index.css, tokens.css, chrome.css, scenes.css}` |
 | Live 3D WebGL halftone stage and character rig                                 | `src/scene/`                                                 |
-| Site config, release sync, font subsetting, and build scripts                  | `config/`, `scripts/`                                        |
+| Site config, offline 3D asset conversion, and font subsetting                  | `config/`, `scripts/`                                        |
 | Contract and static invariant tests                                            | `tests/site.test.mjs`                                        |
 
 This website repository (`maasp-website`) stays licensed under **MIT**; the linked upstream **MaaSilverPalace** desktop application is licensed under **AGPL-3.0**. The website build writes `dist/`.

@@ -1,20 +1,29 @@
-import { serviceOrigins, siteConfig } from '@arsvine/site-config';
+import { releaseManifestUrl } from '@arsvine/sdk/releases';
+import { coreOrigins, siteOrigin } from '@arsvine/sdk/topology';
 
-const cdnOrigin = siteConfig.media.origin;
-const releaseOrigin = 'https://dl.arsvine.com';
+function resolveSiteOrigin(id, fallback) {
+  try {
+    return siteOrigin(id);
+  } catch {
+    return fallback;
+  }
+}
+
+const cdnOrigin = coreOrigins.cdn;
+const releaseOrigin = coreOrigins.dl;
 const releaseBaseUrl = `${releaseOrigin}/maasp`;
 const githubRepoUrl = 'https://github.com/ArsvineZhu/MaaSilverPalace';
 
 export const site = Object.freeze({
   id: 'maasp',
   name: 'MaaSilverPalace',
-  origin: 'https://maasp.arsvine.com',
+  origin: resolveSiteOrigin('maasp', 'https://maasp.arsvine.com'),
   cdnOrigin,
   releaseOrigin,
   releaseBaseUrl,
-  releaseManifestUrl: `${releaseBaseUrl}/latest.json`,
-  realmOrigin: serviceOrigins.realm,
-  rippleOrigin: serviceOrigins.ripple,
+  releaseManifestUrl: releaseManifestUrl('maasp'),
+  realmOrigin: resolveSiteOrigin('realm', 'https://arsvine.com'),
+  rippleOrigin: resolveSiteOrigin('ripple', 'https://ripple.arsvine.com'),
   fontCriticalCssUrl: `${cdnOrigin}/media/shared/fonts/realm-fonts-critical.570a4ecb7a9d.css`,
   fontExtendedCssUrl: `${cdnOrigin}/media/shared/fonts/realm-fonts-extended.0461ba9d448a.css`,
   githubRepoUrl,
@@ -32,5 +41,6 @@ export const site = Object.freeze({
     checksumsUrl: `${githubRepoUrl}/releases/download/0.1.0/SHA256SUMS.txt`,
     publishedAt: '2026-12-25',
     channel: 'stable',
+    route: 'github',
   }),
 });

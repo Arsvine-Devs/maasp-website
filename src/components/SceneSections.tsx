@@ -1,3 +1,4 @@
+import { ArsvineMark } from '@arsvine/web-kit/surface';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import { site } from '../../config/site.mjs';
 import type { SiteCopy } from '../i18n';
@@ -290,7 +291,10 @@ export function DownloadScene({ active, sceneRef, t, isWindows, release }: Downl
 
             <div className="finale-legal">
               <span>{t.footerDisclaimer}</span>
-              <span>maasp.arsvine.com / {release.version}</span>
+              <span className="finale-legal-origin">
+                <ArsvineMark size={14} />
+                <span>maasp.arsvine.com / {release.version}</span>
+              </span>
             </div>
           </div>
         </div>

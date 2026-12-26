@@ -4,24 +4,25 @@
   "version": "1.0.0",
   "type": "module",
   "description": "MaaSilverPalace official download site — part of the Arsvine site system",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": "26.x"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "preview": "vite preview --host 127.0.0.1",
-    "lint": "oxlint src config scripts tests",
+    "archgate": "arsvine-site archgate --mode plugin-boundary",
+    "lint": "oxlint src config tests",
     "format": "prettier --write . --ignore-path .gitignore --log-level warn",
     "format:check": "prettier --check . --ignore-path .gitignore --log-level warn",
     "typecheck": "tsc --noEmit",
-    "build": "pnpm typecheck && node scripts/build-site.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "check": "pnpm format:check && pnpm lint && pnpm build && pnpm test",
-    "release:sync": "node scripts/sync-r2-release.mjs"
+    "check": "arsvine-site validate && pnpm archgate && pnpm format:check && pnpm lint && pnpm typecheck",
+    "build": "pnpm check && arsvine-site build",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@arsvine/site-config": "github:Arsvine-Devs/platform#717cccfce5a82155511769112529b3c6930bf912&path:/packages/site-config",
+    "@arsvine/sdk": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.1/arsvine-sdk-0.0.1.tgz",
+    "@arsvine/web-kit": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.1/arsvine-web-kit-0.0.1.tgz",
     "@mochiya/three-liltoon": "0.1.9",
     "@pixiv/three-vrm-springbone": "3.6.1",
     "gsap": "3.15.0",
@@ -31,6 +32,7 @@
     "three": "0.188.0"
   },
   "devDependencies": {
+    "@arsvine/config": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.1/arsvine-config-0.0.1.tgz",
     "@types/node": "^26.0.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

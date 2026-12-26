@@ -571,11 +571,18 @@ html[lang='en'] .finale-title {
   padding-top: 16px;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: rgba(243, 244, 246, 0.5);
+}
+
+.finale-legal-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 @media (max-height: 780px) and (min-width: 981px) {

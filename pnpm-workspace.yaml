@@ -1,3 +1,7 @@
 minimumReleaseAgeExclude:
+  - '@arsvine/*'
   - vite@8.4.5
   - three@0.188.0
+permissions:
+  '@arsvine/sdk':
+    skills: [arsvine-platform]

@@ -1,13 +1,9 @@
-export type ClientOs = 'windows' | 'other';
+import { type ClientOs, detectClientOs } from '@arsvine/web-kit/platform';
+
+export type { ClientOs };
 
 export function detectPlatform(userAgent: string, uaDataPlatform = ''): ClientOs {
-  const ua = userAgent || '';
-  const platform = uaDataPlatform || '';
-  const isMobile = /android|iphone|ipad|ipod|mobile|windows phone|iemobile|wpdesktop/i.test(ua);
-  if (isMobile) return 'other';
-  if (platform) return /^win/i.test(platform) ? 'windows' : 'other';
-  if (/windows nt|win64|win32|wow64/i.test(ua)) return 'windows';
-  return 'other';
+  return detectClientOs(userAgent, uaDataPlatform);
 }
 
 export function formatBytes(bytes: number): string {
