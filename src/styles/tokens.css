@@ -1,6 +1,7 @@
 @font-face {
   font-family: 'Nimbus Sans';
-  src: url('/fonts/NimbusSans-Regular.otf') format('opentype');
+  src: url('https://cdn.arsvine.com/cas/7c25be4d78155523080ab85b10277150657ff7dabbcad7037bdd536c9b6d0d08.otf')
+    format('opentype');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -8,7 +9,8 @@
 
 @font-face {
   font-family: 'Nimbus Sans';
-  src: url('/fonts/NimbusSans-Bold.otf') format('opentype');
+  src: url('https://cdn.arsvine.com/cas/7f33328e6b4d4cd21b45fa625791928c9407dc702db6780e56b09ca9a3ecaa67.otf')
+    format('opentype');
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -16,7 +18,8 @@
 
 @font-face {
   font-family: 'Nimbus Mono PS';
-  src: url('/fonts/NimbusMonoPS-Regular.otf') format('opentype');
+  src: url('https://cdn.arsvine.com/cas/4f225ca8e13acb16f733ce741693105e527d5f7a5443901b9ecc190fca4e149b.otf')
+    format('opentype');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -24,7 +27,8 @@
 
 @font-face {
   font-family: 'Alibaba PuHuiTi 3';
-  src: url('/fonts/puhuiti-3-400.woff2') format('woff2');
+  src: url('https://cdn.arsvine.com/cas/de4cc1c968847c385142b085857176da0570a6f8a43ed2db1aeb76d8c5187a6d.woff2')
+    format('woff2');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -32,7 +36,8 @@
 
 @font-face {
   font-family: 'Alibaba PuHuiTi 3';
-  src: url('/fonts/puhuiti-3-500.woff2') format('woff2');
+  src: url('https://cdn.arsvine.com/cas/4c4e3936654bcf897add39de95253b6479361185031d09e8a4cc4745a02c2141.woff2')
+    format('woff2');
   font-style: normal;
   font-weight: 500;
   font-display: swap;

@@ -23,8 +23,20 @@ export declare const site: {
   readonly releaseManifestUrl: string;
   readonly realmOrigin: string;
   readonly rippleOrigin: string;
-  readonly fontCriticalCssUrl: string;
-  readonly fontExtendedCssUrl: string;
+  readonly fontsCatalogUrl: string;
+  readonly fonts: Readonly<{
+    nimbusSansRegular: string;
+    nimbusSansBold: string;
+    nimbusMonoRegular: string;
+    puhuitiRegular: string;
+    puhuitiMedium: string;
+  }>;
+  readonly rigModels: Readonly<{
+    normal: string;
+    lite: string;
+    ember: string;
+    emberLite: string;
+  }>;
   readonly githubRepoUrl: string;
   readonly githubReleasesUrl: string;
   readonly githubIssuesUrl: string;

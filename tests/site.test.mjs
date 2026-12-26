@@ -8,6 +8,9 @@ import { parseReleaseManifest, resolveDownloadHref } from '../src/lib/release.ts
 import { SCENE_DEFS, getSceneDef } from '../src/lib/scenes.ts';
 import { parseRigSelection } from '../src/scene/rigManifest.ts';
 
+const CAS_URL_PATTERN = /^https:\/\/cdn\.arsvine\.com\/cas\/[a-f0-9]{64}\.[a-z0-9]{1,8}$/;
+const ASHLEY_NORMAL_CAS =
+  'https://cdn.arsvine.com/cas/09115c7cf7d82301f1cf7d5ffa18dcab568bb46bb75e18f5572ad828b5de2fac.glb';
 const GRADIENT_PATTERN =
   /\b(?:linear|radial|conic|repeating-linear|repeating-radial)-gradient\s*\(/i;
 
@@ -170,8 +173,8 @@ test('prerendered dist/index.html stays safe for non-Windows SSR and uses unifie
     site.fallbackRelease.checksumsUrl.startsWith(`${site.githubRepoUrl}/releases/download/`),
     true,
   );
-  assert.equal(site.characterModelUrl, '/models/ashley.glb');
-  assert.equal(site.characterModelCdnUrl, 'https://cdn.arsvine.com/media/maasp/ashley.glb');
+  assert.equal(site.characterModelUrl, ASHLEY_NORMAL_CAS);
+  assert.equal(site.characterModelCdnUrl, ASHLEY_NORMAL_CAS);
 });
 
 test('parseReleaseManifest accepts /maasp/files/<tag>/<file> R2 paths, GitHub fallback, dual channels, and route field', () => {
@@ -253,4 +256,82 @@ test('pluginized site removes worker/ and renders /_a/theme.css and /_a/mark.svg
   const html = readFileSync(join(process.cwd(), 'dist', 'index.html'), 'utf8');
   assert.ok(html.includes('href="/_a/theme.css"'));
   assert.ok(html.includes('src="/_a/mark.svg"'));
+});
+
+test('CAS media deduplication removes heavy local fonts/rigs and serves them from cdn.arsvine.com/cas', () => {
+  assert.equal(existsSync(join(process.cwd(), 'public', 'fonts')), false);
+  for (const model of [
+    'ashley.glb',
+    'ashley-lite.glb',
+    'ashley-ember.glb',
+    'ashley-ember-lite.glb',
+  ]) {
+    assert.equal(
+      existsSync(join(process.cwd(), 'public', 'models', model)),
+      false,
+      `public/models/${model} must be migrated to global CAS`,
+    );
+  }
+
+  const statusJson = JSON.parse(
+    readFileSync(join(process.cwd(), 'public', 'models', 'status.json'), 'utf8'),
+  );
+  for (const key of ['modelUrl', 'liteModelUrl', 'emberModelUrl', 'emberLiteModelUrl']) {
+    assert.match(statusJson[key], CAS_URL_PATTERN, `status.json ${key} must be a CAS URL`);
+    assert.ok(statusJson[key].endsWith('.glb'), `status.json ${key} must end with .glb`);
+  }
+  assert.match(parseRigSelection(statusJson, false, 'normal').modelUrl ?? '', CAS_URL_PATTERN);
+  assert.match(parseRigSelection(statusJson, true, 'ember').modelUrl ?? '', CAS_URL_PATTERN);
+
+  assert.ok(site.rigModels && typeof site.rigModels === 'object');
+  for (const url of Object.values(site.rigModels)) {
+    assert.match(url, CAS_URL_PATTERN);
+    assert.ok(url.endsWith('.glb'));
+  }
+  assert.ok(site.fonts && typeof site.fonts === 'object');
+  for (const url of Object.values(site.fonts)) {
+    assert.match(url, CAS_URL_PATTERN);
+  }
+
+  const tokensCss = readFileSync(join(process.cwd(), 'src', 'styles', 'tokens.css'), 'utf8');
+  assert.equal(tokensCss.includes('/fonts/'), false, 'tokens.css must not reference /fonts/');
+  const fontUrls = [...tokensCss.matchAll(/url\(['"]([^'"]+)['"]\)/g)].map((m) => m[1]);
+  assert.equal(fontUrls.length, 5, 'expected 5 @font-face CAS URLs in tokens.css');
+  for (const url of fontUrls) {
+    assert.match(url, CAS_URL_PATTERN, `font url must be a CAS URL: ${url}`);
+  }
+
+  const indexHtml = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+  assert.equal(indexHtml.includes('/fonts/'), false, 'index.html must not preload local /fonts/');
+  assert.ok(
+    indexHtml.includes(
+      'https://cdn.arsvine.com/cas/7c25be4d78155523080ab85b10277150657ff7dabbcad7037bdd536c9b6d0d08.otf',
+    ),
+    'index.html must preload Nimbus Sans Regular from CAS',
+  );
+
+  const builtCssDir = join(process.cwd(), 'dist', 'assets');
+  if (existsSync(builtCssDir)) {
+    for (const name of readdirSync(builtCssDir)) {
+      if (!name.endsWith('.css')) continue;
+      const css = readFileSync(join(builtCssDir, name), 'utf8');
+      assert.equal(css.includes('/fonts/'), false, `${name} must not reference /fonts/`);
+    }
+  }
+});
+
+test('PrimaryAction activates the /_a/dl/maasp/<filename> download gate', () => {
+  const primaryActionSource = readFileSync(
+    join(process.cwd(), 'src', 'components', 'PrimaryAction.tsx'),
+    'utf8',
+  );
+  assert.match(
+    primaryActionSource,
+    /resolveDownloadHref\s*\(\s*release\s*,\s*\{\s*useGate:\s*true\s*\}\s*\)/,
+    'PrimaryAction must call resolveDownloadHref(release, { useGate: true })',
+  );
+  assert.equal(
+    resolveDownloadHref(site.fallbackRelease, { useGate: true }),
+    `/_a/dl/maasp/${site.fallbackRelease.filename}`,
+  );
 });

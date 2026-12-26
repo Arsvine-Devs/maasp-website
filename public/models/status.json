@@ -1,8 +1,8 @@
 {
-  "modelUrl": "/models/ashley.glb",
-  "liteModelUrl": "/models/ashley-lite.glb",
-  "emberModelUrl": "/models/ashley-ember.glb",
-  "emberLiteModelUrl": "/models/ashley-ember-lite.glb",
+  "modelUrl": "https://cdn.arsvine.com/cas/09115c7cf7d82301f1cf7d5ffa18dcab568bb46bb75e18f5572ad828b5de2fac.glb",
+  "liteModelUrl": "https://cdn.arsvine.com/cas/02dd9bdf4bc38777033354254636ee4130a53ba2ffb01635b30f76e7ec4a0e42.glb",
+  "emberModelUrl": "https://cdn.arsvine.com/cas/c80569d3ed5f6666447a4783fea9a7a6c8775b9ed05dca31afea9a5c1a012edb.glb",
+  "emberLiteModelUrl": "https://cdn.arsvine.com/cas/de4f8264b193e8d09eeb027980ad8c3f2b3d0ea9ad6548ee7ad8f998e760a8c3.glb",
   "emberProbability": 0.25,
   "placeholders": {
     "normal": {

@@ -27,7 +27,7 @@ export function parseReleaseManifest(raw: unknown): ReleaseMetadata | null {
 
 /**
  * Resolves the active download href for a verified release.
- * Defaults to the direct release URL until Phase C deploys `/_a/dl/*` on Alice VPS.
+ * Pass `{ useGate: true }` to route through `/_a/dl/maasp/<filename>`.
  */
 export function resolveDownloadHref(
   release: Pick<ReleaseMetadata, 'filename' | 'downloadUrl'>,

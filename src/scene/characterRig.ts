@@ -8,7 +8,6 @@ import {
   VRMSpringBoneJoint,
   VRMSpringBoneManager,
 } from '@pixiv/three-vrm-springbone';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { createSwordMount, type FingerEntry } from './armIk';
@@ -260,10 +259,7 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
   const { form, modelUrl } = selection;
   if (!modelUrl) return buildMinimalFallback(form);
 
-  const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
   const gltfLoader = new GLTFLoader();
-  gltfLoader.setDRACOLoader(dracoLoader);
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
   const texLoader = new THREE.TextureLoader();
@@ -283,7 +279,6 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
       gltfLoader.loadAsync(modelUrl),
       form === 'normal' ? loadMatcap('/models/matcap-hair.webp') : Promise.resolve(null),
     ]);
-    dracoLoader.dispose();
 
     const model = gltf.scene;
     model.updateMatrixWorld(true);
@@ -456,7 +451,6 @@ export async function loadSubjectRigFromSelection(selection: RigSelection): Prom
       },
     };
   } catch (err) {
-    dracoLoader.dispose();
     console.error('[maasp-stage] failed to load character model:', err);
     return buildMinimalFallback(form);
   }

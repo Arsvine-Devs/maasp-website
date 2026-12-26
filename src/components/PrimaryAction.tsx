@@ -14,7 +14,7 @@ interface PrimaryActionProps {
 }
 
 export function PrimaryAction({ variant, isWindows, release, t }: PrimaryActionProps) {
-  const downloadHref = resolveDownloadHref(release);
+  const downloadHref = resolveDownloadHref(release, { useGate: true });
 
   if (variant === 'header') {
     return isWindows ? (

@@ -17,6 +17,10 @@ services:
       maxReleaseMiB: 64
     resources:
       publicMedia: true
+      media:
+        quotaMiB: 64
+        public: true
+        private: false
       releases:
         repo: ArsvineZhu/MaaSilverPalace
         prefix: maasp
