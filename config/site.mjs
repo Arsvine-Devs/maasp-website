@@ -29,6 +29,8 @@ export const site = Object.freeze({
   githubRepoUrl,
   githubReleasesUrl: `${githubRepoUrl}/releases/latest`,
   githubIssuesUrl: `${githubRepoUrl}/issues/new/choose`,
+  mirrorChyanZhUrl: 'https://mirrorchyan.com/zh/projects?rid=MaaSilverPalace',
+  mirrorChyanEnUrl: 'https://mirrorchyan.com/en/projects?rid=MaaSilverPalace',
   licenseUrl: `${githubRepoUrl}/blob/main/LICENSE`,
   characterModelUrl: '/models/ashley.glb',
   characterModelCdnUrl: `${cdnOrigin}/media/maasp/ashley.glb`,

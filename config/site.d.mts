@@ -28,6 +28,8 @@ export declare const site: {
   readonly githubRepoUrl: string;
   readonly githubReleasesUrl: string;
   readonly githubIssuesUrl: string;
+  readonly mirrorChyanZhUrl: string;
+  readonly mirrorChyanEnUrl: string;
   readonly licenseUrl: string;
   readonly characterModelUrl: string;
   readonly characterModelCdnUrl: string;

@@ -46,7 +46,20 @@ export function HeroScene({ active, sceneRef, t, isWindows, release }: HeroScene
           <div className="hero-bottom">
             <div className="hero-lockup" data-reveal>
               <h1 className="hero-wordmark">MaaSilverPalace</h1>
-              <PrimaryAction variant="hero" isWindows={isWindows} release={release} t={t} />
+              <div className="hero-cta-actions">
+                <PrimaryAction variant="hero" isWindows={isWindows} release={release} t={t} />
+                <a
+                  href={t.footerMirrorChyanUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hero-cta-pill hero-cta-secondary magnetic"
+                >
+                  <span>{t.ctaMirrorChyan}</span>
+                  <span className="hero-cta-icon" data-icon="arrow" aria-hidden="true">
+                    <ArrowUpRight size={16} />
+                  </span>
+                </a>
+              </div>
             </div>
             {!isWindows ? (
               <p className="hero-nonwin-note" data-testid="non-windows-note" data-reveal>
@@ -182,7 +195,7 @@ export function InterfaceScene({
               </div>
               <div className="gui-stage" data-reveal>
                 <div className="gui-frame">
-                  <img src={previewSrc} alt={previewAlt} width={1792} height={1153} />
+                  <img src={previewSrc} alt={previewAlt} width={1792} height={1154} />
                 </div>
               </div>
               <div className="verify-bar" data-reveal>
@@ -247,6 +260,17 @@ export function DownloadScene({ active, sceneRef, t, isWindows, release }: Downl
             </h2>
             <div className="finale-cta-actions" data-reveal>
               <PrimaryAction variant="finale" isWindows={isWindows} release={release} t={t} />
+              <a
+                href={t.footerMirrorChyanUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-cta-pill hero-cta-secondary magnetic"
+              >
+                <span>{t.ctaMirrorChyan}</span>
+                <span className="hero-cta-icon" data-icon="arrow" aria-hidden="true">
+                  <ArrowUpRight size={16} />
+                </span>
+              </a>
             </div>
           </div>
 

@@ -17,6 +17,7 @@ export interface ExternalLink {
 export function getProjectLinks(t: SiteCopy): readonly ExternalLink[] {
   return [
     { label: 'GitHub', href: site.githubRepoUrl },
+    { label: t.footerMirrorChyan, href: t.footerMirrorChyanUrl },
     { label: t.footerReleases, href: site.githubReleasesUrl },
     { label: t.footerIssues, href: site.githubIssuesUrl },
     { label: t.footerLicense, href: site.licenseUrl },

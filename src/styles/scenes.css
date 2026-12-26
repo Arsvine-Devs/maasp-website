@@ -62,6 +62,13 @@ html[lang='en'] .hero-headline {
   gap: clamp(18px, 2.4vw, 34px);
 }
 
+.hero-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
 .hero-wordmark {
   margin: 0;
   font-family: var(--font-display);
@@ -93,6 +100,18 @@ html[lang='en'] .hero-headline {
 }
 
 .hero-cta-pill:hover {
+  background: #fcfcfc;
+  border-color: #fcfcfc;
+  color: #0b0b0d;
+}
+
+.hero-cta-secondary {
+  background: rgba(11, 11, 13, 0.54);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(252, 252, 252, 0.88);
+}
+
+.hero-cta-secondary:hover {
   background: #fcfcfc;
   border-color: #fcfcfc;
   color: #0b0b0d;
@@ -476,6 +495,7 @@ html[lang='en'] .modules-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 14px;
 }
 
 .finale-title {
