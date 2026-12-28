@@ -146,13 +146,14 @@ export function createStageController(
   let cancelled = false;
   let rafId = 0;
 
-  const clock = new THREE.Clock();
+  const timer = new THREE.Timer();
+  timer.connect(document);
   const pointer = createPointerTracker(profile.trailCount);
   const placeholders = createPlaceholderManager(
     pipeline,
     () => cancelled,
     () => {
-      if (reducedMotion) renderFrame(clock.getElapsedTime(), 0);
+      if (reducedMotion) renderFrame(timer.getElapsed(), 0);
     },
   );
 
@@ -403,21 +404,22 @@ export function createStageController(
         poseState.subjectRotY = poseRig.subjectRotY + yawOffsetRad;
         poseState.subjectScale = poseRig.subjectScale;
         poseState.variant = loadedVariant;
-        loaded.update(clock.getElapsedTime(), 0, poseState, 0, 0, reducedMotion);
+        loaded.update(timer.getElapsed(), 0, poseState, 0, 0, reducedMotion);
 
         introRevealTimer = reducedMotion ? INTRO_REVEAL_DURATION : 0;
         rig = loaded;
         rigLoaded = true;
         scene.add(loaded.group);
         canvas.dataset.modelReady = loaded.hasCharacter ? 'ashley' : 'fallback';
-        renderFrame(clock.getElapsedTime(), 0);
+        renderFrame(timer.getElapsed(), 0);
       });
     },
   );
 
-  const loop = () => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    renderFrame(clock.getElapsedTime(), dt);
+  const loop = (timestamp?: number) => {
+    timer.update(timestamp);
+    const dt = Math.min(timer.getDelta(), 0.05);
+    renderFrame(timer.getElapsed(), dt);
     if (!reducedMotion) rafId = requestAnimationFrame(loop);
   };
   loop();
@@ -425,13 +427,13 @@ export function createStageController(
   return {
     setActiveScene(sceneIndex) {
       activeScene = sceneIndex;
-      if (reducedMotion) renderFrame(clock.getElapsedTime(), 0);
+      if (reducedMotion) renderFrame(timer.getElapsed(), 0);
     },
     setTransitionTick(tick) {
       if (tick !== lastTick) {
         lastTick = tick;
         waveTimer = 0;
-        if (reducedMotion) renderFrame(clock.getElapsedTime(), 0);
+        if (reducedMotion) renderFrame(timer.getElapsed(), 0);
       }
     },
     setMenuOpen(open) {
@@ -439,11 +441,12 @@ export function createStageController(
         menuOpen = open;
         waveTimer = 0;
       }
-      if (reducedMotion) renderFrame(clock.getElapsedTime(), 0);
+      if (reducedMotion) renderFrame(timer.getElapsed(), 0);
     },
     dispose() {
       cancelled = true;
       cancelAnimationFrame(rafId);
+      timer.dispose();
       observer.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('webglcontextlost', onContextLost);
