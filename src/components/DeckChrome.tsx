@@ -27,7 +27,6 @@ export function getProjectLinks(t: SiteCopy): readonly ExternalLink[] {
 export const ECOSYSTEM_LINKS: readonly ExternalLink[] = [
   { label: 'arsvine.com', href: site.realmOrigin },
   { label: 'ripple.arsvine.com', href: site.rippleOrigin },
-  { label: 'cdn.arsvine.com', href: site.cdnOrigin },
 ];
 
 export function CustomCursor() {
