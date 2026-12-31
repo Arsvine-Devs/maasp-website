@@ -21,8 +21,8 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@arsvine/sdk": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz",
-    "@arsvine/web-kit": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-web-kit-0.0.2.tgz",
+    "@arsvine/sdk": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz",
+    "@arsvine/web-kit": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz",
     "@mochiya/three-liltoon": "0.1.9",
     "@pixiv/three-vrm-springbone": "3.7.0",
     "gsap": "3.15.1",
@@ -32,7 +32,7 @@
     "three": "0.188.0"
   },
   "devDependencies": {
-    "@arsvine/config": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-config-0.0.2.tgz",
+    "@arsvine/config": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz",
     "@types/node": "^26.0.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

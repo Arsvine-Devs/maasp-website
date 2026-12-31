@@ -32,3 +32,8 @@ services:
     security:
       access: public
       riskProfile: standard
+    edge:
+      providers:
+        - cloudflare
+        - edgeone
+      edgeoneOrigin: cloudflare-tunnel

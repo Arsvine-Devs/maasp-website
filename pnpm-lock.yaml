@@ -233,11 +233,11 @@ importers:
   .:
     dependencies:
       '@arsvine/sdk':
-        specifier: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz
-        version: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz
+        specifier: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz
+        version: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz
       '@arsvine/web-kit':
-        specifier: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-web-kit-0.0.2.tgz
-        version: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-web-kit-0.0.2.tgz(@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz)(react@19.3.1)
+        specifier: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz
+        version: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz(@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz)(react@19.3.1)
       '@mochiya/three-liltoon':
         specifier: 0.1.9
         version: 0.1.9(three@0.188.0)
@@ -261,8 +261,8 @@ importers:
         version: 0.188.0
     devDependencies:
       '@arsvine/config':
-        specifier: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-config-0.0.2.tgz
-        version: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-config-0.0.2.tgz(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+        specifier: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz
+        version: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.12
@@ -292,13 +292,13 @@ importers:
         version: 8.4.6(@types/node@26.6.12)(yaml@2.9.1)
 
 packages:
-  '@arsvine/config@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-config-0.0.2.tgz':
+  '@arsvine/config@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz':
     resolution:
       {
-        integrity: sha512-HtzkD53ELJrWzEAIe0M9hiPa0FZ1rqKMc0zIOciZXXO0Pm2/L5S/jmr8zBRTTUNkVT2gEpRtwRKSf/prSK8gqg==,
-        tarball: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-config-0.0.2.tgz,
+        integrity: sha512-cSl8iagKAB45qsHOu6Y4IK8ENwobNxH53+MVHETN1s1QJrwO1VdgqYGQTsPQwutvPKYLwy0IOC5ZDnOAccHMJA==,
+        tarball: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz,
       }
-    version: 0.0.2
+    version: 0.0.8
     engines: { node: '>=26.0.0' }
     hasBin: true
     peerDependencies:
@@ -310,22 +310,22 @@ packages:
       vite:
         optional: true
 
-  '@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz':
+  '@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz':
     resolution:
       {
-        integrity: sha512-AHEyX1YrwIGHlvuMIlaJMDi727Ow8Qd0tDVyPHJxluybHJkZLFRRM1/hBYDHQ7+f+Zg+YWsEEmTzuxU9CLJX4w==,
-        tarball: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz,
+        integrity: sha512-cOnZ3xFyQoUm2dvrqtwZNgvhoJOBKCM5ZWxjoawifnFR9nanukiNxojh2ST0pkbod3RVEl/THwg78Ss+xHhVGw==,
+        tarball: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz,
       }
-    version: 0.0.2
+    version: 0.0.8
     engines: { node: '>=26.0.0' }
 
-  '@arsvine/web-kit@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-web-kit-0.0.2.tgz':
+  '@arsvine/web-kit@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz':
     resolution:
       {
-        integrity: sha512-Njj/6NkMa876tGDIIMCJLe7/xnytXhrTobTh4Q9UaMCUYABkhcaxAjf/pL322yIDLsDglrb2RFXwcxbsa5dXnA==,
-        tarball: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-web-kit-0.0.2.tgz,
+        integrity: sha512-hs/SBvzVzVN3f6wXckw0r91aALBVIDoX6e1eHrjMeONOOwcoPcdEHOvao4dizW7kBnG6JC3D5B9pZ39rVtwafg==,
+        tarball: https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz,
       }
-    version: 0.0.2
+    version: 0.0.8
     engines: { node: '>=26.0.0' }
     peerDependencies:
       '@arsvine/sdk': '>=0.0.0'
@@ -1337,19 +1337,19 @@ packages:
     hasBin: true
 
 snapshots:
-  '@arsvine/config@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-config-0.0.2.tgz(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))':
+  '@arsvine/config@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))':
     dependencies:
       yaml: 2.9.1
     optionalDependencies:
       vite: 8.4.6(@types/node@26.6.12)(yaml@2.9.1)
 
-  '@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz':
+  '@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz':
     dependencies:
       dotenv: 18.0.10
 
-  '@arsvine/web-kit@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-web-kit-0.0.2.tgz(@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz)(react@19.3.1)':
+  '@arsvine/web-kit@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz(@arsvine/sdk@https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz)(react@19.3.1)':
     dependencies:
-      '@arsvine/sdk': https://github.com/Arsvine-Devs/packages/releases/download/v0.0.2/arsvine-sdk-0.0.2.tgz
+      '@arsvine/sdk': https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz
     optionalDependencies:
       react: 19.3.1
 
