@@ -347,6 +347,27 @@ test('SEO metadata, JSON-LD, robots.txt, and sitemap stay indexable for the publ
   }
 });
 
+test('download copy and release pattern target the Windows Setup installer', () => {
+  for (const file of ['src/i18n.ts', 'index.html', 'README.md']) {
+    const text = readFileSync(join(process.cwd(), file), 'utf8');
+    assert.equal(
+      text.includes('便携版'),
+      false,
+      `${file} must not advertise legacy portable build`,
+    );
+  }
+  const i18n = readFileSync(join(process.cwd(), 'src', 'i18n.ts'), 'utf8');
+  assert.ok(i18n.includes('下载 Windows 安装版'));
+  assert.ok(i18n.includes('MaaSilverPalace-Setup.exe'));
+  const siteYaml = readFileSync(join(process.cwd(), 'site.yaml'), 'utf8');
+  assert.ok(siteYaml.includes("assetPattern: '^MaaSilverPalace-Setup-win-x86_64-"));
+  assert.match(site.fallbackRelease.filename, /^MaaSilverPalace-Setup-win-x86_64-.*\.zip$/);
+  const builtHtml = join(process.cwd(), 'dist', 'index.html');
+  if (existsSync(builtHtml)) {
+    assert.equal(readFileSync(builtHtml, 'utf8').includes('便携版'), false);
+  }
+});
+
 test('PrimaryAction activates the /_a/dl/maasp/<filename> download gate', () => {
   const primaryActionSource = readFileSync(
     join(process.cwd(), 'src', 'components', 'PrimaryAction.tsx'),

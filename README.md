@@ -1,6 +1,6 @@
 # MaaSilverPalace Website (`maasp.arsvine.com`)
 
-Arsvine 站点体系下的 **MaaSilverPalace** 单页面官网与便携版下载站，作为静态插件挂载在 Arsvine Platform 之上。
+Arsvine 站点体系下的 **MaaSilverPalace** 单页面官网与安装版下载站，作为静态插件挂载在 Arsvine Platform 之上。
 
 - 线上域名：`https://maasp.arsvine.com`
 - 统一资源 CDN：`https://cdn.arsvine.com`
