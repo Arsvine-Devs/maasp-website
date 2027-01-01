@@ -24,7 +24,7 @@ services:
       releases:
         repo: ArsvineZhu/MaaSilverPalace
         prefix: maasp
-        assetPattern: '^MaaSilverPalace-win-x86_64-[A-Za-z0-9._-]+\.zip$'
+        assetPattern: '^MaaSilverPalace-Setup-win-x86_64-[A-Za-z0-9._-]+\.zip$'
         channels:
           - stable
           - nightly
