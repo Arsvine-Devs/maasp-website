@@ -21,24 +21,24 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@arsvine/sdk": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-sdk-0.0.8.tgz",
-    "@arsvine/web-kit": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-web-kit-0.0.8.tgz",
+    "@arsvine/sdk": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.9/arsvine-sdk-0.0.9.tgz",
+    "@arsvine/web-kit": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.9/arsvine-web-kit-0.0.9.tgz",
     "@mochiya/three-liltoon": "0.1.9",
     "@pixiv/three-vrm-springbone": "3.7.0",
     "gsap": "3.15.1",
-    "lucide-react": "1.96.0",
+    "lucide-react": "1.98.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.188.0"
   },
   "devDependencies": {
-    "@arsvine/config": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.8/arsvine-config-0.0.8.tgz",
-    "@types/node": "^26.0.0",
+    "@arsvine/config": "https://github.com/Arsvine-Devs/packages/releases/download/v0.0.9/arsvine-config-0.0.9.tgz",
+    "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.188.0",
     "@vitejs/plugin-react": "6.4.0",
-    "oxlint": "1.99.0",
+    "oxlint": "1.100.0",
     "prettier": "3.10.3",
     "typescript": "7.1.2",
     "vite": "8.4.6"
