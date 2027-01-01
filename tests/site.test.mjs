@@ -320,6 +320,33 @@ test('CAS media deduplication removes heavy local fonts/rigs and serves them fro
   }
 });
 
+test('SEO metadata, JSON-LD, robots.txt, and sitemap stay indexable for the public home page', () => {
+  for (const file of ['index.html', join('dist', 'index.html')]) {
+    const html = readFileSync(join(process.cwd(), file), 'utf8');
+    assert.ok(html.includes('<link rel="canonical" href="https://maasp.arsvine.com/" />'), file);
+    assert.ok(html.includes('<meta name="robots" content="index, follow" />'), file);
+    assert.ok(
+      html.includes('property="og:image" content="https://maasp.arsvine.com/preview/gui-zh.png"'),
+      file,
+    );
+    assert.ok(html.includes('name="twitter:card" content="summary_large_image"'), file);
+    assert.ok(html.includes('"@type": "SoftwareApplication"'), file);
+  }
+
+  for (const file of [join('public', 'robots.txt'), join('dist', 'robots.txt')]) {
+    const robots = readFileSync(join(process.cwd(), file), 'utf8');
+    assert.match(robots, /User-agent: \*/);
+    assert.match(robots, /Allow: \//);
+    assert.match(robots, /Disallow: \/_a\//);
+    assert.match(robots, /Sitemap: https:\/\/maasp\.arsvine\.com\/sitemap\.xml/);
+  }
+
+  for (const file of [join('public', 'sitemap.xml'), join('dist', 'sitemap.xml')]) {
+    const sitemap = readFileSync(join(process.cwd(), file), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/maasp\.arsvine\.com\/<\/loc>/);
+  }
+});
+
 test('PrimaryAction activates the /_a/dl/maasp/<filename> download gate', () => {
   const primaryActionSource = readFileSync(
     join(process.cwd(), 'src', 'components', 'PrimaryAction.tsx'),
